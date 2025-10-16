@@ -1,0 +1,89 @@
+# =========================================
+# ⚛️ React + Vite
+# =========================================
+node_modules/
+dist/
+build/
+.cache/
+.tmp/
+.vite/
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# =========================================
+# ⚙️ Archivos de entorno y configuración local
+# =========================================
+.env
+.env.*
+!.env.example
+*.local
+
+# =========================================
+# 🧰 Configuración de editores
+# =========================================
+.idea/
+.vscode/
+*.code-workspace
+
+# =========================================
+# 📦 Dependencias y logs
+# =========================================
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# =========================================
+# 🧾 Archivos temporales
+# =========================================
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*.old
+*.orig
+.DS_Store
+Thumbs.db
+
+# =========================================
+# 🧪 Testing y Coverage
+# =========================================
+coverage/
+*.lcov
+jest-html-reporters-*
+.cypress/
+.playwright/
+test-results/
+reports/
+
+# =========================================
+# 🧰 Herramientas de construcción
+# =========================================
+*.tsbuildinfo
+.eslintcache
+.stylelintcache
+.prettiercache
+*.babelrc
+*.env.cjs
+
+# =========================================
+# 🧱 Archivos de salida o subida
+# =========================================
+uploads/
+output/
+tmp/
+logs/
+public/build/
+public/assets/
+
+# =========================================
+# 🚀 Docker (si lo usas)
+# =========================================
+.dockerignore
+Dockerfile.local
+docker-compose.override.yml
