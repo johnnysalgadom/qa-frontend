@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import {registerUser} from "../api/auth"
-import API from "../services/api"; 
+import { registerUser } from "../api/auth";
+import API from "../services/api";
+
 
 function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [clientId, setClientId] = useState("");
   const [clients, setClients] = useState([]);
   const [error, setError] = useState("");
@@ -36,6 +38,11 @@ function Register() {
       return;
     }
 
+    if (password !== confirmPassword) {
+      setError("Las contraseñas no coinciden.");
+      return;
+    }
+
     try {
       const clientHash = clientId
       await registerUser(email, password, clientHash);
@@ -60,8 +67,11 @@ function Register() {
             placeholder="Correo electrónico"
             className="w-full border p-2 rounded-lg"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autocomplete="off"
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setError("");
+            }}
+            autoComplete="off"
             required
           />
 
@@ -71,8 +81,25 @@ function Register() {
             placeholder="Contraseña"
             className="w-full border p-2 rounded-lg"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autocomplete="off"
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setError("");
+            }}
+            autoComplete="off"
+            required
+          />
+
+          <input
+            name="confirmPassword"
+            type="password"
+            placeholder="Confirmar contraseña"
+            className="w-full border p-2 rounded-lg"
+            value={confirmPassword}
+            onChange={(e) => {
+              setConfirmPassword(e.target.value);
+              setError("");
+            }}
+            autoComplete="off"
             required
           />
 
