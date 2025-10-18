@@ -9,7 +9,7 @@ import { Link } from "react-router-dom";
 
 
 export default function Login() {
-  const { login, register, setToken, setUser } = useAuth();
+  const { login, setToken, setUser } = useAuth();
   const navigate = useNavigate();
   const [isRegister, setIsRegister] = useState(false);
   const [email, setEmail] = useState("");
@@ -28,7 +28,14 @@ export default function Login() {
         // Guardar token y usuario decodificado
         setToken(token);
         const decoded = jwt_decode(token);
-        setUser(decoded);
+        ///
+        const userFromTokenQueryString = {
+          "email": decoded.sub,
+          "client_id": decoded.client_id,
+          "role": decoded.role,
+          "exp": decoded.exp
+        }
+        setUser(userFromTokenQueryString);
 
         // Redirigir al dashboard
         navigate("/dashboard", { replace: true });

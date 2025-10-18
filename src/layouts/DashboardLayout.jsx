@@ -26,6 +26,7 @@ export default function DashboardLayout() {
           <Link to="/dashboard" className="block py-2 px-3 rounded hover:bg-blue-700 transition">🏠 Dashboard</Link>
           <Link to="/validate" className="block py-2 px-3 rounded hover:bg-blue-700 transition">📂 Validar Scripts</Link>
           <Link to="/reports" className="block py-2 px-3 rounded hover:bg-blue-700 transition">📊 Reportes</Link>
+          <Link to="/profile" className="block py-2 px-3 rounded hover:bg-blue-700 transition">👤 Mi perfil</Link>
           <Link to="/settings" className="block py-2 px-3 rounded hover:bg-blue-700 transition">⚙️ Configuración</Link>
         </nav>
 

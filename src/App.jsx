@@ -7,10 +7,10 @@ import Validate from "./pages/Validate";
 import Settings from "./pages/Settings";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import Profile from "./pages/Profile";
 
 
 function App() {
-  const user = { name: "Johnny" }; // ⚡ luego se cargará desde el backend o token
 
   return (
     <BrowserRouter>
@@ -21,10 +21,11 @@ function App() {
         <Route path="/register" element={<Register />} />
 
         {/* Layout principal con rutas hijas */}
-        <Route element={<DashboardLayout user={user} />}>
+        <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/reports" element={<Reports />} />
           <Route path="/validate" element={<Validate />} />
+          <Route path="/reports" element={<Reports />} />
+          <Route path="/profile" element={<Profile />} />
           <Route path="/settings" element={<Settings />} />
         </Route>
       </Routes>
