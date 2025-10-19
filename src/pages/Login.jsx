@@ -56,7 +56,7 @@ export default function Login() {
       setUser(data.user || { email });
       navigate("/dashboard");
     } catch (err) {
-      console.error(err);
+      console.error("Error autenticación:", err);
       setError(err.response?.data?.detail || err.message || "Error de autenticación");
     } finally {
       setBusy(false);

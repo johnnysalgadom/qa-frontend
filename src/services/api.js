@@ -1,8 +1,8 @@
-// src/services/api.js
+import { CONFIG } from "../config";
 import axios from "axios";
 
 const API = axios.create({
-  baseURL: "http://127.0.0.1:8000",
+  baseURL: CONFIG.apiUrl,
   headers: {
     "Content-Type": "application/json",
   },
@@ -20,17 +20,6 @@ export const loginUser = async (email, password) => {
   if (res.data.access_token) {
     localStorage.setItem("access_token", res.data.access_token);
   }
-  return res.data;
-};
-
-// ✅ Validación con IA: ahora enviamos un archivo (multipart/form-data)
-export const validateAI = async (file) => {
-  const formData = new FormData();
-  formData.append("file", file);
-
-  const res = await API.post("/validate-ai", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
   return res.data;
 };
 

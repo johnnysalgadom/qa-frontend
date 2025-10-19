@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { updateUser } from "../api/user";
 import API from "../services/api";
 
 
@@ -9,7 +10,6 @@ function Profile() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // Cargar lista de clientes desde el backend
   useEffect(() => {
     const fetchClients = async () => {
       try {
@@ -26,6 +26,7 @@ function Profile() {
       try {
         const resUserProfile = await API.get("/user/profile");
         setUserProfile(resUserProfile.data);
+        //setClientId(userProfile.client_id);
       } catch (err) {
         console.error("Error al cargar perfil de usuario:", err);
         setError("No se pudo cargar el perfil de usuario");
@@ -33,11 +34,13 @@ function Profile() {
     };
     fetchUserProfile();
 
-    if (userProfile.client_id != "") {
+  }, []);
+
+  useEffect(() => {
+    if (userProfile?.client_id) {
       setClientId(userProfile.client_id);
     }
-
-  }, []);
+  }, [userProfile]);
 
   const handleProfileUpdate = async (e) => {
     e.preventDefault();
@@ -51,13 +54,13 @@ function Profile() {
 
     try {
       const clientHash = clientId
-      await registerUser(email, password, clientHash);
-      setSuccess("Usuario registrado correctamente");
-      setTimeout(() => navigate("/"), 1500);
+      await updateUser(userProfile.id_hash, clientHash, userProfile.role);
+      setSuccess("Usuario actualizado correctamente");
     } catch (err) {
       setError(err.message);
     }
   };
+
 
   return (
     <div className="space-y-6">
@@ -65,9 +68,14 @@ function Profile() {
 
       <div className="bg-white p-6 rounded-xl shadow-md w-96">
         <form onSubmit={handleProfileUpdate} className="space-y-4">
-          <span className="font-bold">Correo electrónico:</span> <br />
-          <span className="w-full border p-1 rounded-lg">{userProfile.email}</span>
-
+          <p>
+            <span className="font-bold">Correo electrónico:</span> <br />
+            <span className="w-full border p-1 rounded-lg">{userProfile.email}</span>
+          </p>
+          <p>
+            <span className="font-bold">Rol:</span> <br />
+            <span className="w-full border p-1 rounded-lg">{userProfile.role}</span>
+          </p>
           <select
             name="clientId"
             className="w-full border p-2 rounded-lg"

@@ -1,5 +1,4 @@
-// src/api/auth.js
-const API_URL = "http://127.0.0.1:8000"; // tu backend FastAPI local
+const API_URL = import.meta.env.VITE_API_URL;
 
 export const loginWithCredentials = async (email, password) => {
   const response = await fetch(`${API_URL}/auth/login`, {
