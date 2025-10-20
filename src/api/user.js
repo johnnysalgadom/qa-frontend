@@ -1,6 +1,5 @@
-
-import axios from "axios";
 import { CONFIG } from "../config";
+import axios from "axios";
 
 const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 

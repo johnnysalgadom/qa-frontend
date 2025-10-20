@@ -18,7 +18,7 @@ function Register() {
   useEffect(() => {
     const fetchClients = async () => {
       try {
-        const res = await API.get("/clients");
+        const res = await API.get("/default-clients");
         setClients(res.data);
       } catch (err) {
         console.error("Error al cargar clientes:", err);

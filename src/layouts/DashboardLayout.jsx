@@ -19,9 +19,13 @@ export default function DashboardLayout() {
       {/* Sidebar */}
       <aside className="w-64 bg-blue-800 text-white flex flex-col">
         <div className="p-6 border-b border-blue-700">
+          <img
+            src="assets/images/metis_logo_250.png"
+            alt="Metis QA Engine"
+            className="w-32 mx-auto"
+          />
           <h2 className="text-center mt-2 font-semibold text-lg">Metis QA Engine</h2>
         </div>
-
         <nav className="flex-1 p-4 space-y-2">
           <Link to="/dashboard" className="block py-2 px-3 rounded hover:bg-blue-700 transition">🏠 Dashboard</Link>
           <Link to="/validate" className="block py-2 px-3 rounded hover:bg-blue-700 transition">📂 Validar Scripts</Link>

@@ -1,11 +1,11 @@
 // src/pages/Login.jsx
 import React, { useState } from "react";
-import { GoogleLogin } from "@react-oauth/google";
 import jwt_decode from "jwt-decode";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { CONFIG } from "../config";
 
 
 export default function Login() {
@@ -64,7 +64,7 @@ export default function Login() {
   };
 
   const handleGoogle = () => {
-    window.location.href = "http://127.0.0.1:8000/auth/google/login";
+    window.location.href = CONFIG.apiUrl + "/auth/google/login";
   };
 
 

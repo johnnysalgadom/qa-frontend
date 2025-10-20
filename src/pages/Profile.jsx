@@ -13,7 +13,7 @@ function Profile() {
   useEffect(() => {
     const fetchClients = async () => {
       try {
-        const res = await API.get("/clients");
+        const res = await API.get("/default-clients");
         setClients(res.data);
       } catch (err) {
         console.error("Error al cargar clientes:", err);
@@ -26,7 +26,6 @@ function Profile() {
       try {
         const resUserProfile = await API.get("/user/profile");
         setUserProfile(resUserProfile.data);
-        //setClientId(userProfile.client_id);
       } catch (err) {
         console.error("Error al cargar perfil de usuario:", err);
         setError("No se pudo cargar el perfil de usuario");
@@ -76,23 +75,15 @@ function Profile() {
             <span className="font-bold">Rol:</span> <br />
             <span className="w-full border p-1 rounded-lg">{userProfile.role}</span>
           </p>
-          <select
-            name="clientId"
-            className="w-full border p-2 rounded-lg"
-            value={clientId}
-            onChange={(e) => setClientId(e.target.value)}
-            required
-          >
-            <option value="">Selecciona un cliente</option>
-            {clients.map((c) => (
-              <option key={c.id_hash} 
-                value={c.id_hash}
-                className={c.id_hash === userProfile.client_id ? "bg-blue-100 font-bold" : ""}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-
+          <p>
+            <span className="font-bold">Cliente:</span> <br />
+            <span className="w-full border p-1 rounded-lg">{userProfile.client_name}</span>
+            <input
+              name="clientId"
+              type="hidden"
+              value={userProfile.client_id}
+            />
+          </p>
           <p>
             {error && <p className="text-red-500 text-sm">{error}</p>}
             {success && <p className="text-green-600 text-sm">{success}</p>}
@@ -100,7 +91,8 @@ function Profile() {
           
           <button
             type="submit"
-            className="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition"
+            className="w-full bg-gray-300 text-white py-2 rounded-lg hover:bg-gray-300 transition"
+            disabled
           >
             Grabar
           </button>

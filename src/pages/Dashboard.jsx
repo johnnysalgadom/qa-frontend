@@ -3,7 +3,6 @@ import { useAuth } from "../context/AuthContext";
 import { Link } from "react-router-dom";
 
 function Dashboard() {
-  const { user, token, logout } = useAuth();
 
   return (
     <div className="space-y-6">
