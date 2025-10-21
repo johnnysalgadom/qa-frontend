@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useAuth } from "../context/AuthContext";
 import API from "../services/api";
 import { useNavigate } from "react-router-dom";
@@ -11,9 +11,11 @@ function Validate() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
+  const fileInputRef = useRef(null);
+
   const handleFileChange = (e) => {
     setFile(e.target.files[0]);
-    setResult(null); // 🔄 limpia resultado anterior
+    setResult(null); 
     e.target.value = null;
   };
 
@@ -49,6 +51,9 @@ function Validate() {
       }
     } finally {
       setLoading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
     }
   };
 
@@ -61,12 +66,12 @@ function Validate() {
 
       <div className="bg-white p-6 rounded-xl shadow-md">
         <input
+          ref={fileInputRef}
           type="file"
           accept=".sql,.txt"
           onChange={handleFileChange}
           className="block w-full border rounded-lg p-2 mb-4"
         />
-
         <button
           onClick={handleUpload}
           disabled={!file || loading}
