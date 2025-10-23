@@ -6,6 +6,12 @@ Repository:
   URL: https://metis.southtechsoftware.com/
 
 
+Version:
+  React + Vite
+  npm 11.6.2
+  node 22.20.0
+
+
 How to use:
 1. git clone https://github.com/johnnysalgadom/qa-frontend.git
 2. cd qa-frontend
