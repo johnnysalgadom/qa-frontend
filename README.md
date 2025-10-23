@@ -1,15 +1,33 @@
-QA Frontend
+QA Frontend (Metis frontend)
+
+
+Repository:
+  Github: https://github.com/johnnysalgadom/qa-frontend.git
+  URL: https://metis.southtechsoftware.com/
+
 
 How to use:
-
-1. unzip or copy this folder to your machine
+1. git clone https://github.com/johnnysalgadom/qa-frontend.git
 2. cd qa-frontend
 3. npm install
 4. npm run dev
 
+
 Notes:
-- Google Client ID already configured in App.jsx.
-- Backend endpoints expected at http://127.0.0.1:8000
-  - Local login: POST /auth/login (body JSON: {email, password})
-  - Google login: POST /auth/google/login (body JSON: {token})
-  - Validation: POST /validator/analyze (multipart form file "file")
+- Google Client ID already configured in .env.development (development)
+- Google Client ID already configured in .env.production (production)
+- Backend endpoints expected at http://127.0.0.1:8000 (development)
+- Backend endpoints expected at https://metisapi.southtechsoftware.com/ (production)
+
+
+Build:
+1. Change port to 80 on vite.config.js
+  port: 5173 for development
+  port: 80 for production
+  server: {
+    port: 5173,
+    open: true,
+  },
+2. Check settings key/value on .env.production file
+3. npm run build
+4. Copy "dist" folder to physical path on the production server.
