@@ -16,7 +16,6 @@ function Validate() {
   const handleFileChange = (e) => {
     setFile(e.target.files[0]);
     setResult(null); 
-    e.target.value = null;
   };
 
   const handleUpload = async () => {
