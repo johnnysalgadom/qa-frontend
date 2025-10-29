@@ -2,6 +2,7 @@
 import React from "react";
 import { Outlet, Link, useNavigate, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import logoMetis from "../../assets/images/metis_logo_250.png"; 
 
 export default function DashboardLayout() {
   const { user, token, logout } = useAuth();
@@ -20,7 +21,7 @@ export default function DashboardLayout() {
       <aside className="w-64 bg-blue-800 text-white flex flex-col">
         <div className="p-6 border-b border-blue-700">
           <img
-            src="assets/images/metis_logo_250.png"
+            src={logoMetis}
             alt="Metis QA Engine"
             className="w-32 mx-auto"
           />
