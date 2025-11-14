@@ -1,0 +1,122 @@
+import React, { useEffect, useState } from "react";
+import { useAuth } from "../../context/AuthContext";
+import API from "../../services/api";
+import DataTable from "../../components/DataTable";
+import Modal from "../../components/Modal";
+
+export default function UsersPage() {
+  const { token, logout } = useAuth();
+  const [rows, setRows] = useState([]);
+  const [roles, setRoles] = useState([]);
+  const [clients, setClients] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState({
+    email: "", name: "", plan: "basic", role_id: "", client_id: "", password: ""
+  });
+
+  async function fetchData() {
+    setLoading(true);
+    try {
+      const [uRes, rRes, cRes] = await Promise.all([
+        API.get("/users", { headers: { Authorization: `Bearer ${token}` } }),
+        API.get("/roles", { headers: { Authorization: `Bearer ${token}` } }),
+        API.get("/clients", { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+      setRows(uRes.data);
+      setRoles(rRes.data);
+      setClients(cRes.data);
+    } catch (e) {
+      if (e.response?.status === 401) logout();
+    } finally {
+      setLoading(false);
+    }
+  }
+  useEffect(() => { fetchData(); }, []);
+
+  function onNew() {
+    setEditing(null);
+    setForm({ email: "", name: "", plan: "basic", role_id: "", client_id: ""});
+    setOpen(true);
+  }
+  function onEdit(r) {
+    setEditing(r);
+    setForm({ email: r.email, name: r.name || "", plan: r.plan || "basic", role_id: r.role_id || "", client_id: r.client_id || ""});
+    setOpen(true);
+  }
+  async function onDelete(r) {
+    if (!confirm(`Delete user ${r.email}?`)) return;
+    await API.delete(`/users/${r.id}`, { headers: { Authorization: `Bearer ${token}` } });
+    fetchData();
+  }
+  async function onSubmit(e) {
+    e.preventDefault();
+    const headers = { Authorization: `Bearer ${token}` };
+    const payload = { ...form, role_id: form.role_id || null, client_id: form.client_id || null };
+    if (editing) await API.put(`/users/${editing.id}`, payload, { headers });
+    else await API.post("/users", payload, { headers });
+    setOpen(false);
+    fetchData();
+  }
+
+  const columns = [
+    { key: "id", header: "ID" },
+    { key: "email", header: "Email" },
+    { key: "name", header: "Name" },
+    { key: "plan", header: "Plan" },
+    { key: "role_id", header: "Role" },
+    { key: "client_id", header: "Client" },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold">Users</h2>
+        <button onClick={onNew} className="px-4 py-2 rounded bg-blue-700 text-white hover:bg-blue-800">Add user</button>
+      </div>
+      {loading ? <p>Loading...</p> : <DataTable columns={columns} data={rows} onEdit={onEdit} onDelete={onDelete} />}
+
+      <Modal open={open} title={editing ? "Editar Usuario" : "Nuevo Usuario"} onClose={() => setOpen(false)}>
+        <form onSubmit={onSubmit} className="space-y-3">
+          <div>
+            <label className="block text-sm font-medium">Email</label>
+            <input type="email" className="w-full border rounded p-2" value={form.email} onChange={(e)=>setForm({...form, email:e.target.value})} required />
+          </div>
+          <div>
+            <label className="block text-sm font-medium">Nombre</label>
+            <input className="w-full border rounded p-2" value={form.name} onChange={(e)=>setForm({...form, name:e.target.value})} />
+          </div>
+          <div>
+            <label className="block text-sm font-medium">Plan</label>
+            <select className="w-full border rounded p-2" value={form.plan} onChange={(e)=>setForm({...form, plan:e.target.value})}>
+              <option value="basic">basic</option>
+              <option value="premium">premium</option>
+              <option value="enterprise">enterprise</option>
+            </select>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-medium">Rol</label>
+              <select className="w-full border rounded p-2" value={form.role_id} onChange={(e)=>setForm({...form, role_id:e.target.value})}>
+                <option value="">(sin rol)</option>
+                {roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium">Cliente</label>
+              <select className="w-full border rounded p-2" value={form.client_id} onChange={(e)=>setForm({...form, client_id:e.target.value})}>
+                <option value="">Select a client</option>
+                {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="pt-3 flex justify-end gap-2">
+            <button type="button" onClick={()=>setOpen(false)} className="px-4 py-2 rounded border">Cancelar</button>
+            <button type="submit" className="px-4 py-2 rounded bg-green-600 text-white hover:bg-green-700">{editing ? "Actualizar" : "Crear"}</button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}

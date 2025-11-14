@@ -8,6 +8,7 @@ import Settings from "./pages/Settings";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Profile from "./pages/Profile";
+import AdminRoutes from "./features/admin/Index.jsx";
 
 
 function App() {
@@ -27,7 +28,10 @@ function App() {
           <Route path="/reports" element={<Reports />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/settings" element={<Settings />} />
+
+          <Route path="/admin/*" element={<AdminRoutes />} />
         </Route>
+
       </Routes>
     </BrowserRouter>
   );
