@@ -1,8 +1,14 @@
-// src/pages/ResetPassword.jsx
 import React, { useState } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import API from "../services/api";
-import { Lock, Loader2, CheckCircle, AlertCircle } from "lucide-react";
+import {
+  Lock,
+  Loader2,
+  CheckCircle,
+  AlertCircle,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 
 function useQuery() {
   const location = useLocation();
@@ -16,6 +22,9 @@ export default function ResetPassword() {
 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [showPass, setShowPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
@@ -48,7 +57,6 @@ export default function ResetPassword() {
     try {
       setSubmitting(true);
 
-      // Endpoint diseñado con query params (según implementación FastAPI previa)
       await API.post(
         `/auth/reset-password?token=${encodeURIComponent(
           token
@@ -59,14 +67,13 @@ export default function ResetPassword() {
       setPassword("");
       setConfirm("");
 
-      // Opcional: redirigir luego de unos segundos
-      setTimeout(() => {
-        navigate("/login");
-      }, 2500);
+      setTimeout(() => navigate("/login"), 2500);
     } catch (err) {
       console.error(err);
       const detail = err.response?.data?.detail;
-      setErrorMsg(detail || "Unable to reset password. The link may have expired.");
+      setErrorMsg(
+        detail || "Unable to reset password. The link may have expired."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -81,9 +88,7 @@ export default function ResetPassword() {
           </h1>
           <div className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 rounded-lg">
             <AlertCircle className="w-4 h-4 mt-0.5" />
-            <p>
-              Invalid or missing token. Please use the reset link you received by email.
-            </p>
+            <p>Invalid or missing token. Please use the reset link you received by email.</p>
           </div>
           <div className="text-xs text-gray-500 text-center">
             <Link to="/forgot-password" className="text-blue-700 hover:underline">
@@ -120,35 +125,58 @@ export default function ResetPassword() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+
+          {/* --- NEW PASSWORD --- */}
           <div>
             <label className="block text-sm font-medium text-gray-700">
               New password
             </label>
-            <div className="mt-1 flex items-center border rounded-lg px-3 py-2 bg-gray-50">
+
+            <div className="mt-1 flex items-center border rounded-lg px-3 py-2 bg-gray-50 relative">
               <Lock className="w-4 h-4 text-gray-400 mr-2" />
+
               <input
-                type="password"
+                type={showPass ? "text" : "password"}
                 className="flex-1 bg-transparent outline-none text-sm"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="********"
               />
+
+              <button
+                type="button"
+                onClick={() => setShowPass((v) => !v)}
+                className="absolute right-3 text-gray-600 hover:text-gray-800"
+              >
+                {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
           </div>
 
+          {/* --- CONFIRM PASSWORD --- */}
           <div>
             <label className="block text-sm font-medium text-gray-700">
               Confirm new password
             </label>
-            <div className="mt-1 flex items-center border rounded-lg px-3 py-2 bg-gray-50">
+
+            <div className="mt-1 flex items-center border rounded-lg px-3 py-2 bg-gray-50 relative">
               <Lock className="w-4 h-4 text-gray-400 mr-2" />
+
               <input
-                type="password"
+                type={showConfirmPass ? "text" : "password"}
                 className="flex-1 bg-transparent outline-none text-sm"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 placeholder="********"
               />
+
+              <button
+                type="button"
+                onClick={() => setShowConfirmPass((v) => !v)}
+                className="absolute right-3 text-gray-600 hover:text-gray-800"
+              >
+                {showConfirmPass ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
           </div>
 
