@@ -1,243 +1,278 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { registerUser } from "../api/auth";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import API from "../services/api";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, CheckCircle, AlertCircle } from "lucide-react";
+import { motion } from "framer-motion";
 
-function Register() {
+export default function Register() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // ---- Query params (plan) ----
+  const params = new URLSearchParams(location.search);
+  const selectedPlan = params.get("plan") || null;
+
+  const [planData, setPlanData] = useState(null);
+
+  // ---- Form fields ----
   const [name, setName] = useState("");
-  const [isNameValid, setIsNameValid] = useState(true);
-
   const [email, setEmail] = useState("");
-  const [isEmailValid, setIsEmailValid] = useState(true);
-
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+
+  // ---- Toggles ----
   const [showPass, setShowPass] = useState(false);
+  const [showPass2, setShowPass2] = useState(false);
 
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showConfirmPass, setShowConfirmPass] = useState(false);
-
-  const [clientId, setClientId] = useState("");
-  const [clients, setClients] = useState([]);
-
+  // ---- Messages ----
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const navigate = useNavigate();
+  // -------------------------
+  // Load plan from API
+  // -------------------------
+  useEffect(() => {
+    async function loadPlan() {
+      if (!selectedPlan) return;
 
-  // -----------------------------
-  // Validate email format
-  // -----------------------------
-  const validateEmail = (value) => {
-    const regex =
-      /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-    return regex.test(value);
-  };
+      try {
+        const res = await API.get("/plans");
+        const plan = res.data.find((p) => p.plan === selectedPlan);
 
-  const handleEmailChange = (e) => {
-    const value = e.target.value;
-    setEmail(value);
-    setIsEmailValid(!value || validateEmail(value));
-    setError("");
-  };
+        if (!plan) {
+          setError("Invalid plan selected.");
+          return;
+        }
 
-  // -----------------------------
-  // Validate name (max 120)
-  // -----------------------------
-  const handleNameChange = (e) => {
-    const value = e.target.value;
-    setName(value);
-
-    if (!value.trim() || value.length > 120) {
-      setIsNameValid(false);
-    } else {
-      setIsNameValid(true);
+        setPlanData(plan);
+      } catch (err) {
+        setError("Unable to load plan information.");
+        console.error(err);
+      }
     }
 
-    setError("");
-  };
+    loadPlan();
+  }, [selectedPlan]);
 
-  // -----------------------------
-  // Load clients list
-  // -----------------------------
-  useEffect(() => {
-    const fetchClients = async () => {
-      try {
-        const res = await API.get("/default-clients");
-        setClients(res.data);
-      } catch (err) {
-        console.error("Error loading clients:", err);
-        setError("Unable to load clients list.");
-      }
-    };
-    fetchClients();
-  }, []);
+  // -------------------------
+  // Email validation
+  // -------------------------
+  const validateEmail = (email) =>
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-  // -----------------------------
-  // Submit form
-  // -----------------------------
+  // -------------------------
+  // Submit handler
+  // -------------------------
   const handleRegister = async (e) => {
     e.preventDefault();
     setError("");
     setSuccess("");
 
-    if (!name.trim()) {
-      setError("Name is required.");
-      return;
-    }
-
-    if (name.length > 120) {
-      setError("Name cannot exceed 120 characters.");
-      return;
-    }
-
-    if (!validateEmail(email)) {
-      setError("Invalid email format.");
-      return;
-    }
-
-    if (!clientId) {
-      setError("Please select a client.");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
+    if (!name.trim()) return setError("Name is required.");
+    if (!validateEmail(email)) return setError("Invalid email format.");
+    if (password.length < 8)
+      return setError("Password must be at least 8 characters.");
+    if (password !== confirm)
+      return setError("Passwords do not match.");
+    if (!selectedPlan)
+      return setError("No plan selected.");
 
     try {
-      await registerUser(email, password, clientId, name);
-      setSuccess("User successfully registered.");
-      setTimeout(() => navigate("/"), 1500);
+      const payload = {
+        name,
+        email,
+        password,
+        plan: selectedPlan,
+      };
+
+      await API.post("/auth/user-register", payload);
+
+      setSuccess("Account created successfully!");
     } catch (err) {
-      setError(err.message);
+      console.error(err);
+      // incluso si falla el correo, la cuenta ya puede estar creada
+      setError("Account created, but welcome email could not be sent.");
+    } finally {
+      // Siempre ir al login pasados 1.5 s
+      setTimeout(() => navigate("/login"), 1500);
     }
+
   };
 
   return (
-    <div className="flex flex-col items-center justify-center h-screen bg-gray-50">
-      <div className="bg-white p-8 rounded-2xl shadow-md w-96">
-        <h1 className="text-2xl font-bold mb-6 text-center text-gray-800">
-          Create Account
-        </h1>
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4 py-10">
 
-        <form onSubmit={handleRegister} className="space-y-4">
+      <motion.div
+        initial={{ opacity: 0, y: 40 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+        className="bg-white w-full max-w-3xl rounded-2xl shadow-lg p-8 md:p-12 grid md:grid-cols-2 gap-10"
+      >
 
-          {/* NAME */}
-          <input
-            name="name"
-            type="text"
-            placeholder="Full name"
-            maxLength={120}
-            className={`w-full border p-2 rounded-lg ${
-              !isNameValid ? "border-red-500" : ""
-            }`}
-            value={name}
-            onChange={handleNameChange}
-            required
-          />
-          {!isNameValid && (
-            <p className="text-red-500 text-xs ml-1">
-              Name is required and must not exceed 120 characters.
-            </p>
+        {/* ================================
+            LEFT – PLAN CARD
+        ================================= */}
+        <div>
+          <h2 className="text-2xl font-bold text-blue-700 mb-3">
+            Selected Plan
+          </h2>
+
+          {planData ? (
+            <div className="bg-blue-50 border border-blue-200 p-5 rounded-xl shadow-sm">
+              <h3 className="text-xl font-bold text-blue-800">
+                {planData.plan.toUpperCase()}
+              </h3>
+
+              <p className="text-4xl font-extrabold mt-2">
+                {planData.monthly_price > 0
+                  ? `$${planData.monthly_price}/mo`
+                  : "FREE"}
+              </p>
+
+              {/* Features */}
+              <ul className="mt-4 space-y-2 text-sm">
+                {Array.isArray(planData.features) &&
+                  planData.features.map((f, i) => (
+                    <li key={i} className="flex gap-2 items-center">
+                      <CheckCircle className="text-green-600" size={18} />
+                      {f}
+                    </li>
+                  ))}
+              </ul>
+
+              {/* Corporate note */}
+              {planData.is_budget_plan ? (
+                <p className="mt-4 p-3 bg-yellow-100 border border-yellow-200 text-yellow-800 text-sm rounded-lg">
+                  This is a corporate plan. Registration must be handled by our sales team.
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <p className="text-gray-500">Loading plan...</p>
           )}
 
-          {/* EMAIL */}
-          <input
-            name="email"
-            type="email"
-            placeholder="Email address"
-            className={`w-full border p-2 rounded-lg ${
-              !isEmailValid ? "border-red-500" : ""
-            }`}
-            value={email}
-            onChange={handleEmailChange}
-            required
-          />
-          {!isEmailValid && (
-            <p className="text-red-500 text-xs ml-1">
-              Invalid email format.
-            </p>
-          )}
-
-          {/* PASSWORD */}
-          <div className="relative">
-            <input
-              name="password"
-              type={showPass ? "text" : "password"}
-              placeholder="Password"
-              className="w-full border p-2 rounded-lg"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowPass(!showPass)}
-              className="absolute right-3 top-2.5 text-gray-600"
-            >
-              {showPass ? <EyeOff size={20} /> : <Eye size={20} />}
-            </button>
-          </div>
-
-          {/* CONFIRM PASSWORD */}
-          <div className="relative">
-            <input
-              name="confirmPassword"
-              type={showConfirmPass ? "text" : "password"}
-              placeholder="Confirm password"
-              className="w-full border p-2 rounded-lg"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirmPass(!showConfirmPass)}
-              className="absolute right-3 top-2.5 text-gray-600"
-            >
-              {showConfirmPass ? <EyeOff size={20} /> : <Eye size={20} />}
-            </button>
-          </div>
-
-          {/* CLIENT SELECT */}
-          <select
-            name="clientId"
-            className="w-full border p-2 rounded-lg"
-            value={clientId}
-            onChange={(e) => setClientId(e.target.value)}
-            required
+          <Link
+            to="/"
+            className="inline-block mt-4 text-blue-700 hover:underline text-sm"
           >
-            <option value="">Select a client</option>
-            {clients.map((c) => (
-              <option key={c.id_hash} value={c.id_hash}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-
-          {/* MESSAGES */}
-          {error && <p className="text-red-500 text-sm">{error}</p>}
-          {success && <p className="text-green-600 text-sm">{success}</p>}
-
-          <button
-            type="submit"
-            className="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition"
-          >
-            Register
-          </button>
-        </form>
-
-        <p className="text-sm text-center mt-4">
-          Already have an account?{" "}
-          <Link to="/" className="text-blue-600 hover:underline">
-            Log in
+            Change plan
           </Link>
-        </p>
-      </div>
+        </div>
+
+        {/* ================================
+            RIGHT – REGISTER FORM
+        ================================= */}
+        <div>
+          <h2 className="text-2xl font-bold text-gray-800 mb-4">
+            Create your account
+          </h2>
+
+          {/* Error */}
+          {error && (
+            <div className="flex gap-2 bg-red-100 border border-red-200 text-red-700 p-3 rounded-lg mb-3 text-sm">
+              <AlertCircle size={18} />
+              {error}
+            </div>
+          )}
+
+          {/* Success */}
+          {success && (
+            <div className="flex gap-2 bg-green-100 border border-green-200 text-green-700 p-3 rounded-lg mb-3 text-sm">
+              <CheckCircle size={18} />
+              {success}
+            </div>
+          )}
+
+          <form className="space-y-4" onSubmit={handleRegister}>
+
+            {/* NAME */}
+            <div>
+              <label className="text-sm font-medium">Full Name</label>
+              <input
+                type="text"
+                maxLength={120}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full mt-1 border rounded-lg p-2"
+                required
+              />
+            </div>
+
+            {/* EMAIL */}
+            <div>
+              <label className="text-sm font-medium">Email</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full mt-1 border rounded-lg p-2"
+                required
+              />
+            </div>
+
+            {/* PASSWORD */}
+            <div>
+              <label className="text-sm font-medium">Password</label>
+              <div className="flex items-center border rounded-lg p-2 mt-1 bg-gray-50">
+                <input
+                  type={showPass ? "text" : "password"}
+                  className="flex-1 bg-transparent outline-none"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass(!showPass)}
+                  className="text-gray-500"
+                >
+                  {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+
+            {/* CONFIRM PASSWORD */}
+            <div>
+              <label className="text-sm font-medium">Confirm Password</label>
+              <div className="flex items-center border rounded-lg p-2 mt-1 bg-gray-50">
+                <input
+                  type={showPass2 ? "text" : "password"}
+                  className="flex-1 bg-transparent outline-none"
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass2(!showPass2)}
+                  className="text-gray-500"
+                >
+                  {showPass2 ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+
+            {/* SUBMIT */}
+            {!planData?.is_budget_plan ? (
+              <button
+                type="submit"
+                className="w-full bg-blue-700 text-white py-2 rounded-lg hover:bg-blue-800 transition font-semibold"
+              >
+                Create Account
+              </button>
+            ) : (
+              <p className="text-center text-red-600 font-medium mt-4">
+                Corporate plan must be approved by our team.
+              </p>
+            )}
+          </form>
+
+          <p className="text-sm text-center mt-4">
+            Already have an account?{" "}
+            <Link to="/login" className="text-blue-700 hover:underline">
+              Sign in
+            </Link>
+          </p>
+        </div>
+      </motion.div>
     </div>
   );
 }
-
-export default Register;

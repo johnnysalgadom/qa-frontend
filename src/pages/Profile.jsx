@@ -1,100 +1,126 @@
 import React, { useState, useEffect } from "react";
-import { updateUser } from "../api/user";
 import API from "../services/api";
 
-
 function Profile() {
-  const [clientId, setClientId] = useState("");
-  const [clients, setClients] = useState([]);
-  const [userProfile, setUserProfile] = useState({});
+  const [userProfile, setUserProfile] = useState({
+    name: "",
+    email: "",
+    role: "",
+    client: "",
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  // ==========================
+  // LOAD PROFILE
+  // ==========================
   useEffect(() => {
-    const fetchClients = async () => {
+    async function fetchProfile() {
       try {
-        const res = await API.get("/default-clients");
-        setClients(res.data);
+        const res = await API.get("/users/user-profile/profile");
+        setUserProfile(res.data);
       } catch (err) {
-        console.error("Error al cargar clientes:", err);
-        setError("No se pudo cargar la lista de clientes");
+        console.error("Error fetching profile", err);
+        setError("Could not load user profile.");
+      } finally {
+        setLoading(false);
       }
-    };
-    fetchClients();
+    }
 
-    const fetchUserProfile = async () => {
-      try {
-        const resUserProfile = await API.get("/user/profile");
-        setUserProfile(resUserProfile.data);
-      } catch (err) {
-        console.error("Error al cargar perfil de usuario:", err);
-        setError("No se pudo cargar el perfil de usuario");
-      }
-    };
-    fetchUserProfile();
-
+    fetchProfile();
   }, []);
 
-  useEffect(() => {
-    if (userProfile?.client_id) {
-      setClientId(userProfile.client_id);
-    }
-  }, [userProfile]);
-
-  const handleProfileUpdate = async (e) => {
+  // ==========================
+  // UPDATE PROFILE (only name)
+  // ==========================
+  async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setSuccess("");
 
-    if (!clientId) {
-      setError("Por favor selecciona un cliente.");
+    if (!userProfile.name.trim()) {
+      setError("Name cannot be empty.");
       return;
     }
 
     try {
-      const clientHash = clientId
-      await updateUser(userProfile.id_hash, clientHash, userProfile.role);
-      setSuccess("Usuario actualizado correctamente");
-    } catch (err) {
-      setError(err.message);
-    }
-  };
+      setSaving(true);
+      await API.put("/users/user-profile/profile", {
+        name: userProfile.name,
+      });
 
+      setSuccess("Profile updated successfully.");
+    } catch (err) {
+      console.error(err);
+      setError("Error updating profile.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading) return <p>Loading profile...</p>;
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-blue-800">Perfil del usuario</h2>
+      <h2 className="text-2xl font-bold text-blue-800">User Profile</h2>
 
-      <div className="bg-white p-6 rounded-xl shadow-md w-96">
-        <form onSubmit={handleProfileUpdate} className="space-y-4">
-          <p>
-            <span className="font-bold">Correo electrónico:</span> <br />
-            <span className="w-full border p-1 rounded-lg">{userProfile.email}</span>
-          </p>
-          <p>
-            <span className="font-bold">Rol:</span> <br />
-            <span className="w-full border p-1 rounded-lg">{userProfile.role}</span>
-          </p>
-          <p>
-            <span className="font-bold">Cliente:</span> <br />
-            <span className="w-full border p-1 rounded-lg">{userProfile.client_name}</span>
-            <input
-              name="clientId"
-              type="hidden"
-              value={userProfile.client_id}
-            />
-          </p>
-          <p>
-            {error && <p className="text-red-500 text-sm">{error}</p>}
-            {success && <p className="text-green-600 text-sm">{success}</p>}
-          </p>
+      <div className="bg-white p-6 rounded-xl shadow-md w-full max-w-md">
+
+        <form onSubmit={handleSubmit} className="space-y-4">
           
+          {/* NAME (editable) */}
+          <div>
+            <label className="font-bold block">Name:</label>
+            <input
+              type="text"
+              className="w-full border p-2 rounded-lg"
+              value={userProfile.name}
+              maxLength={128}
+              onChange={(e) =>
+                setUserProfile({ ...userProfile, name: e.target.value })
+              }
+            />
+          </div>
+
+          {/* EMAIL */}
+          <div>
+            <label className="font-bold block">Email:</label>
+            <div className="w-full border p-2 rounded-lg bg-gray-100">
+              {userProfile.email}
+            </div>
+          </div>
+
+          {/* ROLE */}
+          <div>
+            <label className="font-bold block">Role:</label>
+            <div className="w-full border p-2 rounded-lg bg-gray-100">
+              {userProfile.role}
+            </div>
+          </div>
+
+          {/* CLIENT */}
+          <div>
+            <label className="font-bold block">Client:</label>
+            <div className="w-full border p-2 rounded-lg bg-gray-100">
+              {userProfile.client}
+            </div>
+          </div>
+
+          {/* MESSAGES */}
+          {error && <p className="text-red-600 text-sm">{error}</p>}
+          {success && <p className="text-green-600 text-sm">{success}</p>}
+
+          {/* SUBMIT */}
           <button
             type="submit"
-            className="w-full bg-gray-300 text-white py-2 rounded-lg hover:bg-gray-300 transition"
-            disabled
+            disabled={saving}
+            className="w-full bg-blue-700 text-white py-2 rounded-lg hover:bg-blue-800 transition disabled:opacity-50"
           >
-            Grabar
+            {saving ? "Saving..." : "Save changes"}
           </button>
         </form>
       </div>

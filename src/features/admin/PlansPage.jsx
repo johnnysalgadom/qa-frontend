@@ -17,7 +17,11 @@ export default function PlansPage() {
     plan: "",
     description: "",
     is_default: 0,
-    features: "", // <-- JSON string
+    features: "",
+    monthly_price: 0,
+    sql_daily_limit: 0,
+    code_daily_limit: 0,
+    is_budget_plan: false,
   });
 
   // ===========================
@@ -52,6 +56,10 @@ export default function PlansPage() {
       description: "",
       is_default: 0,
       features: "",
+      monthly_price: 0,
+      sql_daily_limit: 0,
+      code_daily_limit: 0,
+      is_budget_plan: false,
     });
     setOpen(true);
   }
@@ -64,9 +72,11 @@ export default function PlansPage() {
       plan: r.plan,
       description: r.description || "",
       is_default: r.is_default || 0,
-      features: r.features
-        ? JSON.stringify(r.features, null, 2)
-        : "", // Mostrar JSON formateado
+      features: r.features ? JSON.stringify(r.features, null, 2) : "",
+      monthly_price: r.monthly_price ?? 0,
+      sql_daily_limit: r.sql_daily_limit ?? 0,
+      code_daily_limit: r.code_daily_limit ?? 0,
+      is_budget_plan: r.is_budget_plan === true,
     });
 
     setOpen(true);
@@ -85,19 +95,6 @@ export default function PlansPage() {
     }
   }
 
-  async function onRecovery(r) {
-    if (!confirm(`Recover plan "${r.plan}"?`)) return;
-
-    try {
-      await API.post(`/plans/recovery-plan/${r.plan}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      fetchData();
-    } catch (err) {
-      alert(err.response?.data?.detail || "Error recovering plan.");
-    }
-  }
-
   async function onSubmit(e) {
     e.preventDefault();
     setErrorMsg("");
@@ -107,11 +104,8 @@ export default function PlansPage() {
       return;
     }
 
-    // ===========================
     // Validate JSON
-    // ===========================
     let parsedFeatures = null;
-
     if (form.features.trim()) {
       try {
         parsedFeatures = JSON.parse(form.features);
@@ -121,14 +115,18 @@ export default function PlansPage() {
       }
     }
 
-    const headers = { Authorization: `Bearer ${token}` };
-
     const payload = {
       plan: form.plan,
       description: form.description,
       is_default: form.is_default ? 1 : 0,
       features: parsedFeatures,
+      monthly_price: Number(form.monthly_price),
+      sql_daily_limit: Number(form.sql_daily_limit),
+      code_daily_limit: Number(form.code_daily_limit),
+      is_budget_plan: form.is_budget_plan,
     };
+
+    const headers = { Authorization: `Bearer ${token}` };
 
     try {
       if (editing) {
@@ -150,18 +148,34 @@ export default function PlansPage() {
   const columns = [
     { key: "plan", header: "Plan" },
     { key: "description", header: "Description" },
+
     {
-      key: "features",
-      header: "Features",
+      key: "monthly_price",
+      header: "Price",
+      render: (row) => `$${row.monthly_price}`,
+    },
+
+    {
+      key: "sql_daily_limit",
+      header: "SQL/day",
+    },
+
+    {
+      key: "code_daily_limit",
+      header: "Code/day",
+    },
+
+    {
+      key: "is_budget_plan",
+      header: "Budget",
       render: (row) =>
-        row.features ? (
-          <code className="text-xs bg-gray-100 px-2 py-1 rounded">
-            {JSON.stringify(row.features).substring(0, 40)}...
-          </code>
+        row.is_budget_plan ? (
+          <span className="text-purple-700 font-semibold">Yes</span>
         ) : (
-          <span className="text-gray-400 italic">—</span>
+          <span className="text-gray-400">No</span>
         ),
     },
+
     {
       key: "is_default",
       header: "Default",
@@ -172,6 +186,7 @@ export default function PlansPage() {
           ""
         ),
     },
+
     {
       key: "status",
       header: "Status",
@@ -209,11 +224,7 @@ export default function PlansPage() {
       )}
 
       {/* Modal */}
-      <Modal
-        open={open}
-        title={editing ? "Edit Plan" : "New Plan"}
-        onClose={() => setOpen(false)}
-      >
+      <Modal open={open} title={editing ? "Edit Plan" : "New Plan"} onClose={() => setOpen(false)}>
         <form className="space-y-3" onSubmit={onSubmit}>
 
           {errorMsg && (
@@ -241,24 +252,70 @@ export default function PlansPage() {
             <input
               className="w-full border rounded p-2"
               value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+            />
+          </div>
+
+          {/* PRICE */}
+          <div>
+            <label className="block text-sm font-medium">Monthly price (USD)</label>
+            <input
+              type="number"
+              min="0"
+              step="0.1"
+              className="w-full border rounded p-2"
+              value={form.monthly_price}
+              onChange={(e) => setForm({ ...form, monthly_price: e.target.value })}
+              required
+            />
+          </div>
+
+          {/* SQL LIMIT */}
+          <div>
+            <label className="block text-sm font-medium">Daily SQL limit</label>
+            <input
+              type="number"
+              min="0"
+              className="w-full border rounded p-2"
+              value={form.sql_daily_limit}
+              onChange={(e) => setForm({ ...form, sql_daily_limit: e.target.value })}
+              required
+            />
+          </div>
+
+          {/* CODE LIMIT */}
+          <div>
+            <label className="block text-sm font-medium">Daily code limit</label>
+            <input
+              type="number"
+              min="0"
+              className="w-full border rounded p-2"
+              value={form.code_daily_limit}
+              onChange={(e) => setForm({ ...form, code_daily_limit: e.target.value })}
+              required
+            />
+          </div>
+
+          {/* BUDGET PLAN */}
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={form.is_budget_plan}
               onChange={(e) =>
-                setForm({ ...form, description: e.target.value })
+                setForm({ ...form, is_budget_plan: e.target.checked })
               }
             />
+            <label className="text-sm font-medium">Is budget plan?</label>
           </div>
 
           {/* FEATURES JSON */}
           <div>
-            <label className="block text-sm font-medium">
-              Features (JSON)
-            </label>
+            <label className="block text-sm font-medium">Features (JSON)</label>
             <textarea
               className="w-full border rounded p-2 font-mono text-sm h-40"
               value={form.features}
-              onChange={(e) =>
-                setForm({ ...form, features: e.target.value })
-              }
-              placeholder='Example: ["queries", "validations", "ai-module"]'
+              onChange={(e) => setForm({ ...form, features: e.target.value })}
+              placeholder='Example: {"ai":true, "sql":"unlimited"}'
             />
           </div>
 
@@ -279,11 +336,7 @@ export default function PlansPage() {
 
           {/* BUTTONS */}
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="px-4 py-2 border rounded"
-            >
+            <button type="button" onClick={() => setOpen(false)} className="px-4 py-2 border rounded">
               Cancel
             </button>
             <button className="px-4 py-2 bg-green-600 text-white rounded">

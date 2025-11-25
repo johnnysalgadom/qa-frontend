@@ -6,6 +6,8 @@ import RolesPage from "./RolesPage.jsx";
 import MenusPage from "./MenusPage.jsx";
 import RoleMenusPage from "./RolesMenuPage.jsx";
 import PlansPage from "./PlansPage.jsx";
+import RulesPage from "./RulesPage.jsx";
+import ContactSalesPage from "./ContactSalesPage.jsx";
 
 export default function AdminRoutes() {
   return (
@@ -16,6 +18,8 @@ export default function AdminRoutes() {
       <Route path="menus" element={<MenusPage />} />
       <Route path="role-menus" element={<RoleMenusPage />} />
       <Route path="plans" element={<PlansPage />} />
+      <Route path="rules" element={<RulesPage />} />
+      <Route path="contact-sales" element={<ContactSalesPage />} />
       <Route path="*" element={<Navigate to="/admin/clients" replace />} />
     </Routes>
   );
