@@ -13,11 +13,11 @@ export const loginWithCredentials = async (email, password) => {
   return await response.json();
 };
 
-export const registerUser = async (email, password, clientHash) => {
-  const response = await fetch(`${API_URL}/register-user`, {
+export const registerUser = async (email, password, clientHash, name) => {
+  const response = await fetch(`${API_URL}/auth/register-user`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password, clientHash }),
+    body: JSON.stringify({ email, password, clientHash, name }),
   });
 
   if (!response.ok) {

@@ -2,25 +2,34 @@ import React, { useState, useRef } from "react";
 import { useAuth } from "../context/AuthContext";
 import API from "../services/api";
 import { useNavigate } from "react-router-dom";
-import { CheckCircle, XCircle, AlertCircle, Loader2 } from "lucide-react";
+import {
+  CheckCircle,
+  AlertCircle,
+  Loader2,
+  Database,
+  HelpCircle,
+} from "lucide-react";
+import SqlPerformanceHeatmap from "../components/SqlPerformanceHeatmap";
 
 function Validate() {
   const { token, logout } = useAuth();
   const [file, setFile] = useState(null);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
+  const [dialect, setDialect] = useState("tsql"); // default
+  const [showDialectTip, setShowDialectTip] = useState(false);
 
+  const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
   const handleFileChange = (e) => {
     setFile(e.target.files[0]);
-    setResult(null); 
+    setResult(null);
   };
 
   const handleUpload = async () => {
     if (!file) {
-      alert("Por favor, selecciona un archivo .sql");
+      alert("Please select a file.");
       return;
     }
 
@@ -31,148 +40,250 @@ function Validate() {
       const formData = new FormData();
       formData.append("file", file);
 
-      const res = await API.post("/validator/validate-ai", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const res = await API.post(
+        `/validator/sql-analyze?dialect=${dialect}`,
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
       setResult(res.data);
     } catch (error) {
-      console.error("Error al validar:", error);
+      console.error("Error:", error);
+
       if (error.response?.status === 401) {
-        alert("Token inválido o expirado. Vuelve a iniciar sesión.");
+        alert("Invalid or expired token. Please log in again.");
         logout();
         navigate("/login");
       } else {
-        alert("Error al subir el archivo. Revisa la consola.");
+        alert("Error uploading file. Check console.");
       }
     } finally {
       setLoading(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
   return (
     <div className="min-h-[80vh] flex flex-col">
-      <h2 className="text-2xl font-bold text-blue-800">Validar Script SQL</h2>
-      <p className="text-gray-600">
-        Sube un archivo SQL para verificar su cumplimiento con los estándares definidos.
+      <h2 className="text-2xl font-bold text-blue-800">Validate SQL Script</h2>
+      <p className="text-gray-600 mb-4">
+        Upload an SQL file to validate standards and analyze performance.
       </p>
 
       <div className="bg-white p-6 rounded-xl shadow-md">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".sql,.txt"
-          onChange={handleFileChange}
-          className="block w-full border rounded-lg p-2 mb-4"
-        />
-        <button
-          onClick={handleUpload}
-          disabled={!file || loading}
-          className="bg-blue-700 text-white px-6 py-2 rounded-lg hover:bg-blue-800 transition disabled:opacity-50 flex items-center gap-2"
-        >
-          {loading ? (
-            <>
-              <Loader2 className="animate-spin w-5 h-5" /> Validando...
-            </>
-          ) : (
-            "Subir y validar archivo"
-          )}
-        </button>
+        {/* ===================== TOP BAR ===================== */}
+        <div className="flex items-center gap-4 mb-6 flex-wrap">
 
+          {/* DIALECT SELECTOR + TOOLTIP */}
+          <div className="relative">
+            <label className="font-medium text-gray-700 mr-2">Dialect:</label>
+
+            <select
+              className="border rounded p-2"
+              value={dialect}
+              onChange={(e) => setDialect(e.target.value)}
+            >
+              <option value="tsql">T-SQL (SQL Server)</option>
+              <option value="mysql">MySQL</option>
+              <option value="postgres">PostgreSQL</option>
+              <option value="oracle">Oracle</option>
+              <option value="auto">Auto Detect</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setShowDialectTip(!showDialectTip)}
+              className="ml-2 text-blue-600 hover:text-blue-800"
+            >
+              <HelpCircle size={20} />
+            </button>
+
+            {showDialectTip && (
+              <div className="absolute z-20 mt-2 p-3 w-64 text-sm bg-white border rounded shadow-lg">
+                <p className="font-semibold mb-1">What is Dialect?</p>
+                <p>SQL Dialect defines the SQL variant used in your script.</p>
+                <p className="mt-2 text-yellow-600">
+                  ⚠ <strong>Auto Detect is not 100% reliable.</strong>  
+                  It is recommended to choose the exact dialect.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* FILE INPUT */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".sql,.txt"
+            onChange={handleFileChange}
+            className="border rounded-lg p-2"
+          />
+
+          {/* VALIDATE BUTTON */}
+          <button
+            onClick={handleUpload}
+            disabled={!file || loading}
+            className="bg-blue-700 text-white px-6 py-2 rounded-lg hover:bg-blue-800 transition disabled:opacity-50 flex items-center gap-2"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="animate-spin w-5 h-5" /> Validating...
+              </>
+            ) : (
+              "Validate file"
+            )}
+          </button>
+        </div>
+
+        {/* ===================== RESULTS ===================== */}
         {result && (
           <div className="mt-6 bg-gray-50 p-5 rounded-xl border">
             <h3 className="font-semibold text-lg text-gray-800 mb-3 flex items-center gap-2">
-              {result.status === "OK" ? (
-                <CheckCircle className="text-green-600" />
-              ) : (
-                <AlertCircle className="text-yellow-600" />
-              )}
-              Resultado de la validación
+              <CheckCircle className="text-blue-700" />
+              Validation & Performance Results
             </h3>
 
-            {/* Información general */}
-            <table className="w-full text-sm mb-4 border border-gray-200 rounded-lg overflow-hidden">
+            {/* General Info */}
+            <table className="w-full text-sm mb-6 border border-gray-200 rounded-lg overflow-hidden">
               <tbody>
                 <tr className="bg-gray-100">
-                  <td className="font-semibold px-3 py-2 w-1/3">Archivo</td>
-                  <td className="px-3 py-2">{result.file}</td>
+                  <td className="font-semibold px-3 py-2 w-1/3">File</td>
+                  <td className="px-3 py-2">{result.file_name}</td>
                 </tr>
+
                 <tr>
-                  <td className="font-semibold px-3 py-2">Estado</td>
-                  <td className="px-3 py-2">
-                    {result.status === "OK" ? (
-                      <span className="text-green-600 font-medium">Correcto</span>
-                    ) : (
-                      <span className="text-red-600 font-medium">Con errores</span>
-                    )}
+                  <td className="font-semibold px-3 py-2">User</td>
+                  <td className="px-3 py-2">{result.user}</td>
+                </tr>
+
+                <tr className="bg-gray-100">
+                  <td className="font-semibold px-3 py-2">Total Findings</td>
+                  <td className="px-3 py-2">{result.total_findings}</td>
+                </tr>
+
+                <tr>
+                  <td className="font-semibold px-3 py-2">Detected Dialect</td>
+                  <td className="px-3 py-2 flex items-center gap-2">
+                    <Database className="text-blue-600" />
+                    <span className="uppercase font-semibold">
+                      {result.performance_analyzer?.mode || "??"}
+                    </span>
+                  </td>
+                </tr>
+
+                <tr className="bg-gray-100">
+                  <td className="font-semibold px-3 py-2">Performance Score</td>
+                  <td className="px-3 py-2 font-medium text-blue-700">
+                    {result.performance_analyzer?.average_score ?? "-"} / 100
                   </td>
                 </tr>
               </tbody>
             </table>
 
-            {/* Issues */}
-            {result.issues && result.issues.length > 0 && (
-              <div className="mb-4">
-                <p className="font-semibold text-gray-700 mb-2">Observaciones:</p>
-                <ul className="list-disc list-inside text-sm text-gray-700 bg-white p-3 rounded-md border">
-                  {result.issues.map((issue, idx) => (
-                    <li key={idx} className="text-red-700">{issue}</li>
+            {/* ================================================= */}
+            {/* SECTION 1: VISUAL PERFORMANCE (GAUGE + HEATMAP)  */}
+            {/* ================================================= */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-14">
+              <SqlPerformanceHeatmap onlyGauge analyzer={result.performance_analyzer} />
+
+              <SqlPerformanceHeatmap onlyHeatmap analyzer={result.performance_analyzer} />
+            </div>
+
+            {/* ================================================= */}
+            {/* SECTION 2: FINDINGS FIRST, THEN PERFORMANCE       */}
+            {/* ================================================= */}
+
+            {/* Standards Findings */}
+            {result.findings?.length > 0 && (
+              <div className="mb-10">
+                <h4 className="font-semibold text-gray-700 mb-2 flex items-center gap-2">
+                  <AlertCircle className="text-red-600" /> Standards Findings
+                </h4>
+
+                <ul className="list-disc list-inside text-sm text-gray-700 bg-white p-3 rounded-md border max-h-[350px] overflow-y-auto">
+                  {result.findings.map((f, idx) => (
+                    <li key={idx} className="text-red-700">
+                      {f.description}
+                    </li>
                   ))}
                 </ul>
               </div>
             )}
 
-            {/* Sección AI Analysis */}
-            {result.ai_analysis && (
-              <div className="bg-white border p-4 rounded-lg">
+            {/* Performance Analysis */}
+            {result.performance_analyzer && (
+              <div className="bg-white border p-4 rounded-lg mb-10">
                 <h4 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
-                  <AlertCircle className="text-blue-600" /> Análisis Inteligente (IA)
+                  <AlertCircle className="text-blue-600" /> Performance Analysis
                 </h4>
 
-                <table className="w-full text-sm mb-3 border border-gray-200 rounded-lg overflow-hidden">
-                  <tbody>
-                    <tr className="bg-gray-100">
-                      <td className="font-semibold px-3 py-2 w-1/3">Tipo</td>
-                      <td className="px-3 py-2">{result.ai_analysis.type}</td>
-                    </tr>
-                    <tr>
-                      <td className="font-semibold px-3 py-2">Complejidad</td>
-                      <td className="px-3 py-2">{result.ai_analysis.complexity}</td>
-                    </tr>
-                    <tr className="bg-gray-100">
-                      <td className="font-semibold px-3 py-2">Similitud semántica</td>
-                      <td className="px-3 py-2">{result.ai_analysis.semantic_similarity}</td>
-                    </tr>
-                    <tr>
-                      <td className="font-semibold px-3 py-2">Puntaje de calidad</td>
-                      <td className="px-3 py-2 font-medium text-blue-700">
-                        {result.ai_analysis.quality_score} / 100
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                <p className="text-sm mb-3">
+                  Average score:{" "}
+                  <span className="font-semibold text-blue-700">
+                    {result.performance_analyzer.average_score} / 100
+                  </span>
+                </p>
 
-                {result.ai_analysis.observations && result.ai_analysis.observations.length > 0 && (
-                  <div className="mb-2">
-                    <p className="font-semibold text-gray-700 mb-1">Detalles del análisis:</p>
-                    <ul className="list-disc list-inside text-sm text-gray-700">
-                      {result.ai_analysis.observations.map((obs, idx) => (
-                        <li key={idx}>{obs}</li>
+                {/* Global recommendations */}
+                {result.performance_analyzer.recommendations?.length > 0 && (
+                  <div className="mb-4">
+                    <p className="font-semibold text-gray-700 mb-2">
+                      Global recommendations:
+                    </p>
+                    <ul className="list-disc list-inside text-sm text-gray-700 bg-gray-50 p-3 rounded-md border">
+                      {result.performance_analyzer.recommendations.map((r, idx) => (
+                        <li key={idx}>{r}</li>
                       ))}
                     </ul>
                   </div>
                 )}
 
-                {result.ai_analysis.summary && (
-                  <p className="text-sm mt-2 text-gray-800 italic">
-                    Resumen: {result.ai_analysis.summary}
-                  </p>
+                {/* Details per sentence */}
+                {result.performance_analyzer.details?.length > 0 && (
+                  <div>
+                    <h5 className="font-semibold text-gray-700 mb-2">
+                      Details by sentence:
+                    </h5>
+
+                    {result.performance_analyzer.details.map((d, idx) => (
+                      <div
+                        key={idx}
+                        className="mb-3 border rounded-lg p-3 bg-gray-50"
+                      >
+                        <p className="text-sm mb-1">
+                          <span className="font-semibold">Type:</span> {d.type}
+                        </p>
+                        <p className="text-sm mb-1">
+                          <span className="font-semibold">Score:</span>{" "}
+                          <span className="text-blue-700 font-medium">
+                            {d.score}
+                          </span>
+                        </p>
+
+                        {d.recommendations?.length > 0 && (
+                          <ul className="list-disc list-inside text-sm text-gray-700 mt-1">
+                            {d.recommendations.map((r, ridx) => (
+                              <li key={ridx}>{r}</li>
+                            ))}
+                          </ul>
+                        )}
+
+                        <details className="mt-2">
+                          <summary className="text-xs text-blue-600 cursor-pointer">
+                            View SQL
+                          </summary>
+                          <pre className="bg-white border text-xs p-2 rounded-md overflow-x-auto mt-1">
+                            {d.statement}
+                          </pre>
+                        </details>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
             )}
