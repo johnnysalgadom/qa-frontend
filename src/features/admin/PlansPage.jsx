@@ -22,6 +22,7 @@ export default function PlansPage() {
     sql_daily_limit: 0,
     code_daily_limit: 0,
     is_budget_plan: false,
+    free_days: 0,   // 👈 NUEVO
   });
 
   // ===========================
@@ -60,6 +61,7 @@ export default function PlansPage() {
       sql_daily_limit: 0,
       code_daily_limit: 0,
       is_budget_plan: false,
+      free_days: 0, // 👈 NUEVO
     });
     setOpen(true);
   }
@@ -77,6 +79,7 @@ export default function PlansPage() {
       sql_daily_limit: r.sql_daily_limit ?? 0,
       code_daily_limit: r.code_daily_limit ?? 0,
       is_budget_plan: r.is_budget_plan === true,
+      free_days: r.free_days ?? 0, // 👈 NUEVO
     });
 
     setOpen(true);
@@ -104,7 +107,7 @@ export default function PlansPage() {
       return;
     }
 
-    // Validate JSON
+    // Validate JSON features
     let parsedFeatures = null;
     if (form.features.trim()) {
       try {
@@ -124,6 +127,7 @@ export default function PlansPage() {
       sql_daily_limit: Number(form.sql_daily_limit),
       code_daily_limit: Number(form.code_daily_limit),
       is_budget_plan: form.is_budget_plan,
+      free_days: Number(form.free_days),  // 👈 NUEVO
     };
 
     const headers = { Authorization: `Bearer ${token}` };
@@ -155,14 +159,12 @@ export default function PlansPage() {
       render: (row) => `$${row.monthly_price}`,
     },
 
-    {
-      key: "sql_daily_limit",
-      header: "SQL/day",
-    },
+    { key: "sql_daily_limit", header: "SQL/day" },
+    { key: "code_daily_limit", header: "Code/day" },
 
     {
-      key: "code_daily_limit",
-      header: "Code/day",
+      key: "free_days",
+      header: "Free Days", // 👈 NUEVO
     },
 
     {
@@ -270,6 +272,18 @@ export default function PlansPage() {
             />
           </div>
 
+          {/* FREE DAYS */}
+          <div>
+            <label className="block text-sm font-medium">Free trial days</label>
+            <input
+              type="number"
+              min="0"
+              className="w-full border rounded p-2"
+              value={form.free_days}
+              onChange={(e) => setForm({ ...form, free_days: e.target.value })}
+            />
+          </div>
+
           {/* SQL LIMIT */}
           <div>
             <label className="block text-sm font-medium">Daily SQL limit</label>
@@ -308,14 +322,14 @@ export default function PlansPage() {
             <label className="text-sm font-medium">Is budget plan?</label>
           </div>
 
-          {/* FEATURES JSON */}
+          {/* FEATURES */}
           <div>
             <label className="block text-sm font-medium">Features (JSON)</label>
             <textarea
               className="w-full border rounded p-2 font-mono text-sm h-40"
               value={form.features}
               onChange={(e) => setForm({ ...form, features: e.target.value })}
-              placeholder='Example: {"ai":true, "sql":"unlimited"}'
+              placeholder='Example: ["queries", "ai", "limits"]'
             />
           </div>
 
