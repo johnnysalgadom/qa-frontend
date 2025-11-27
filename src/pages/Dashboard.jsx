@@ -1,153 +1,354 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import API from "../services/api";
-import { BarChart3, Database, Cpu, MessageCircle } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+
+import {
+  LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer,
+  PieChart, Pie, Cell,
+} from "recharts";
+
+import { motion } from "framer-motion";
+import {
+  Send,
+  Sparkles,
+  TrendingUp,
+  MessageSquare
+} from "lucide-react";
 
 export default function Dashboard() {
-  const [metrics, setMetrics] = useState({
-    sql_used: 0,
-    sql_limit: 0,
-    performance_avg: 0,
-    total_validations: 0,
-    days_left: 0,
-    plan_name: "",
-  });
+  const { token } = useAuth();
+  const headers = { Authorization: `Bearer ${token}` };
 
-  // TODO: endpoints futuros
-  useEffect(() => {
-    async function loadDashboard() {
-      try {
-        const res = await API.get("/metrics/dashboard");
-        setMetrics(res.data);
-      } catch (err) {
-        console.error("Dashboard metrics error", err);
-      }
+  const [performance, setPerformance] = useState(null);
+  const [dialects, setDialects] = useState(null);
+  const [usage, setUsage] = useState(null);
+  const [news, setNews] = useState(null);
+
+  const [chatInput, setChatInput] = useState("");
+  const [chatMessages, setChatMessages] = useState([]);
+
+  const COLORS = ["#2563eb", "#16a34a", "#f97316", "#7c3aed", "#dc2626"];
+
+  // ============================================================
+  // LOADERS ASÍNCRONOS E INDEPENDIENTES
+  // ============================================================
+
+  async function loadPerformance() {
+    try {
+      const res = await API.get("/metrics/performance/month", { headers });
+      setPerformance(res.data);
+    } catch (err) {
+      console.error("Error loading performance:", err);
     }
-    loadDashboard();
+  }
+
+  async function loadDialects() {
+    try {
+      const res = await API.get("/metrics/sql-by-dialect", { headers });
+      setDialects(res.data);
+    } catch (err) {
+      console.error("Error loading dialects:", err);
+    }
+  }
+
+  async function loadUsage() {
+    try {
+      const res = await API.get("/metrics/usage-vs-plan", { headers });
+      setUsage(res.data);
+    } catch (err) {
+      console.error("Error loading usage:", err);
+    }
+  }
+
+  async function loadNews() {
+    try {
+      const res = await API.get("/news", { headers });
+      setNews(res.data);
+    } catch (err) {
+      console.error("Error loading news:", err);
+    }
+  }
+
+  // ============================================================
+  // DISPARAR TODO EN PARALELO
+  // ============================================================
+  useEffect(() => {
+    loadPerformance();
+    loadDialects();
+    loadUsage();
+    loadNews();
   }, []);
 
+  // ============================================================
+  // AI CHAT
+  // ============================================================
+  async function sendChat() {
+    if (!chatInput.trim()) return;
+
+    const userMsg = { from: "user", text: chatInput };
+    setChatMessages((prev) => [...prev, userMsg]);
+    setChatInput("");
+
+    try {
+      const res = await API.post("/ai/chat", { question: userMsg.text });
+      const botMsg = { from: "bot", text: res.data.answer };
+      setChatMessages((prev) => [...prev, botMsg]);
+    } catch (err) {
+      setChatMessages((prev) => [
+        ...prev,
+        { from: "bot", text: "⚠ Error: No se pudo obtener respuesta." },
+      ]);
+    }
+  }
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
 
-      {/* -----------------------------------------------------------
-          HEADER
-      ----------------------------------------------------------- */}
-      <h2 className="text-3xl font-bold text-blue-800">
-        Dashboard
-      </h2>
+      {/* HEADER */}
+      <motion.h2
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="text-3xl font-bold text-blue-800"
+      >
+        Dashboard Overview
+      </motion.h2>
 
-      {/* -----------------------------------------------------------
-          TOP CARDS (KPI)
-      ----------------------------------------------------------- */}
-      <div className="grid md:grid-cols-4 gap-6">
-
-        {/* SQL Usage */}
-        <div className="bg-white p-6 rounded-xl shadow">
-          <h3 className="text-sm text-gray-500">SQL Validations Today</h3>
-          <p className="text-3xl font-bold text-blue-700">
-            {metrics.sql_used} / {metrics.sql_limit}
-          </p>
+      {/* ============================================================
+            CARDS — USAGE VS PLAN
+      ============================================================ */}
+      {usage ? (
+        <div className="grid md:grid-cols-3 gap-6">
+          {[
+            {
+              label: "SQL Validations Today",
+              used: usage.sql_used,
+              limit: usage.sql_limit,
+              percent: usage.percent_sql,
+              color: "text-blue-700",
+            },
+            {
+              label: "Code Validations Today",
+              used: usage.code_used,
+              limit: usage.code_limit,
+              percent: usage.percent_code,
+              color: "text-green-700",
+            },
+            {
+              label: "Plan Status",
+              used: usage.sql_used + usage.code_used,
+              limit: usage.sql_limit + usage.code_limit,
+              percent:
+                ((usage.sql_used + usage.code_used) /
+                  (usage.sql_limit + usage.code_limit)) * 100,
+              color: "text-purple-700",
+            },
+          ].map((c, i) => (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-white rounded-xl p-6 shadow-md border hover:shadow-lg transition"
+            >
+              <p className="text-sm text-gray-500">{c.label}</p>
+              <h3 className={`text-3xl font-bold ${c.color}`}>
+                {c.used}/{c.limit}
+              </h3>
+              <p className="text-sm text-gray-500">
+                {c.percent.toFixed(1)}% used
+              </p>
+            </motion.div>
+          ))}
         </div>
+      ) : (
+        <p className="text-gray-500">Loading usage...</p>
+      )}
 
-        {/* Performance Score */}
-        <div className="bg-white p-6 rounded-xl shadow">
-          <h3 className="text-sm text-gray-500">Avg. Performance (30 days)</h3>
-          <p className="text-3xl font-bold text-green-700">
-            {metrics.performance_avg}%
-          </p>
-        </div>
+      {/* ============================================================
+            CHARTS — PERFORMANCE & DIALECTS
+      ============================================================ */}
+      <div className="grid md:grid-cols-2 gap-10">
 
-        {/* Total Validations */}
-        <div className="bg-white p-6 rounded-xl shadow">
-          <h3 className="text-sm text-gray-500">Monthly Validations</h3>
-          <p className="text-3xl font-bold text-blue-700">
-            {metrics.total_validations}
-          </p>
-        </div>
+        {/* LINE CHART */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-white p-6 rounded-xl shadow-md"
+        >
+          <h3 className="font-bold text-blue-700 mb-4 flex items-center gap-2">
+            <TrendingUp /> Performance (Monthly Avg)
+          </h3>
 
-        {/* Plan */}
-        <div className="bg-white p-6 rounded-xl shadow">
-          <h3 className="text-sm text-gray-500">Plan</h3>
-          <p className="text-xl font-semibold">
-            {metrics.plan_name}
-          </p>
-          <p className="text-xs text-gray-600">
-            {metrics.days_left} days left in trial
-          </p>
-        </div>
+          {performance ? (
+            <ResponsiveContainer width="100%" height={250}>
+              <LineChart data={performance}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="month" />
+                <YAxis domain={[0, 100]} />
+                <Tooltip />
+                <Line
+                  type="monotone"
+                  dataKey="avg_score"
+                  stroke="#2563eb"
+                  strokeWidth={3}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="text-gray-500">Loading performance...</p>
+          )}
+        </motion.div>
 
+        {/* PIE CHART */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-white p-6 rounded-xl shadow-md"
+        >
+          <h3 className="font-bold text-blue-700 mb-4 flex items-center gap-2">
+            <Sparkles /> SQL Validations by Dialect
+          </h3>
+
+          {dialects ? (
+            <ResponsiveContainer width="100%" height={250}>
+              <PieChart>
+                <Pie
+                  data={dialects}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={false}
+                  outerRadius={100}
+                  fill="#8884d8"
+                  dataKey="count"
+                  nameKey="dialect"
+                >
+                  {dialects.map((entry, idx) => (
+                    <Cell
+                      key={idx}
+                      fill={COLORS[idx % COLORS.length]}
+                    />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="text-gray-500">Loading dialects...</p>
+          )}
+        </motion.div>
       </div>
 
-      {/* -----------------------------------------------------------
-          CHARTS SECTION
-      ----------------------------------------------------------- */}
+      {/* ============================================================
+            AI CHAT + NEWS / ADS
+      ============================================================ */}
       <div className="grid md:grid-cols-2 gap-6">
 
-        {/* Performance Chart */}
-        <div className="bg-white p-6 rounded-xl shadow h-80">
-          <h3 className="font-semibold text-blue-700 flex items-center gap-2">
-            <BarChart3 /> Performance last 30 days
+        {/* AI CHAT */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-white p-6 rounded-xl shadow-md flex flex-col"
+        >
+          <h3 className="font-bold text-blue-700 mb-4 flex items-center gap-2">
+            <MessageSquare /> IT AI Assistant
           </h3>
-          <div className="h-full flex items-center justify-center text-gray-400">
-            {/* Aquí va el gráfico real */}
-            <span>Chart coming soon</span>
+
+          {/* CHAT WINDOW */}
+          <div className="flex-1 border rounded-lg p-3 overflow-y-auto h-64 bg-gray-50 space-y-3">
+            {chatMessages.map((m, i) => (
+              <div
+                key={i}
+                className={`p-2 rounded-lg max-w-[85%] ${
+                  m.from === "user"
+                    ? "ml-auto bg-blue-600 text-white"
+                    : "bg-gray-200 text-gray-900"
+                }`}
+              >
+                {m.text}
+              </div>
+            ))}
           </div>
-        </div>
 
-        {/* SQL by Dialect */}
-        <div className="bg-white p-6 rounded-xl shadow h-80">
-          <h3 className="font-semibold text-blue-700 flex items-center gap-2">
-            <Database /> SQL Validations by Dialect
-          </h3>
-          <div className="h-full flex items-center justify-center text-gray-400">
-            {/* Aquí va el gráfico real */}
-            <span>Chart coming soon</span>
+          {/* INPUT */}
+          <div className="mt-4 flex gap-2">
+            <input
+              className="flex-1 border rounded-lg p-2"
+              placeholder="Ask something about SQL, QA, OWASP..."
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+            />
+            <button
+              onClick={sendChat}
+              className="bg-blue-700 text-white px-4 rounded-lg hover:bg-blue-800 flex items-center gap-2"
+            >
+              <Send size={16} />
+              Send
+            </button>
           </div>
-        </div>
+        </motion.div>
 
-        {/* Usage vs Plan */}
-        <div className="bg-white p-6 rounded-xl shadow h-80">
-          <h3 className="font-semibold text-blue-700 flex items-center gap-2">
-            <Cpu /> Usage vs Plan Limits
+        {/* ============================================================
+              NEWS + GOOGLE ADS
+        ============================================================ */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-white p-6 rounded-xl shadow-md flex flex-col"
+        >
+          <h3 className="font-bold text-blue-700 mb-4 flex items-center gap-2">
+            <Sparkles /> IT News
           </h3>
-          <div className="h-full flex items-center justify-center text-gray-400">
-            {/* Aquí va el gráfico real */}
-            <span>Chart coming soon</span>
+
+          <div className="space-y-4 flex-1 overflow-y-auto pr-1">
+
+            {news ? (
+              news.map((n, i) => (
+                <div
+                  key={i}
+                  className="p-3 bg-gray-50 rounded-lg shadow-sm border"
+                >
+                  <p className="text-sm font-semibold text-blue-700">{n.title}</p>
+                  <p className="text-xs mt-1 text-gray-600">{n.summary}</p>
+                  <a
+                    href={n.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs text-blue-600 underline mt-2 block"
+                  >
+                    Leer más →
+                  </a>
+                </div>
+              ))
+            ) : (
+              <p className="text-gray-500 text-sm">Loading news...</p>
+            )}
+
           </div>
-        </div>
 
-        {/* AI Chat */}
-        <div className="bg-white p-6 rounded-xl shadow h-80">
-          <h3 className="font-semibold text-blue-700 flex items-center gap-2">
-            <MessageCircle /> Metis AI Assistant
-          </h3>
+          {/* GOOGLE ADS */}
+          <div className="mt-6 border-t pt-4">
+            <h4 className="text-sm text-gray-500 mb-2">Publicidad</h4>
 
-          <textarea
-            placeholder="Ask something about SQL, QA or secure code..."
-            className="w-full border rounded p-3 h-24 mt-2"
-          />
+            <div className="w-full flex justify-center">
+              <div className="bg-gray-100 border rounded-lg p-4 text-center text-gray-500 text-xs w-full">
+                Google Ads (300x250)
 
-          <button className="mt-2 bg-blue-700 text-white px-4 py-2 rounded-lg hover:bg-blue-800">
-            Send
-          </button>
-        </div>
+                {/* Aquí va tu script de Adsense */}
+                {/* 
+                <ins class="adsbygoogle"
+                    style={{ display: "block" }}
+                    data-ad-client="ca-pub-XXXXXXXXXXXX"
+                    data-ad-slot="YYYYYYYYYY"
+                    data-ad-format="auto"></ins>
+                <script>
+                     (adsbygoogle = window.adsbygoogle || []).push({});
+                </script>
+                */}
+              </div>
+            </div>
+          </div>
+        </motion.div>
 
       </div>
-
-      {/* -----------------------------------------------------------
-          ADS / NOTES / ANNOUNCEMENTS
-      ----------------------------------------------------------- */}
-      <div className="bg-blue-50 p-6 rounded-xl shadow border border-blue-200">
-        <h3 className="font-semibold text-blue-800 mb-2">📢 Announcements & Tips</h3>
-
-        <ul className="list-disc ml-6 text-gray-700 space-y-1">
-          <li>Upgrade to PLUS and multiply your daily SQL validations ×10</li>
-          <li>New: support for BigQuery SQL dialect</li>
-          <li>Tip: Keep your JOINs properly aligned for better readability</li>
-          <li>Coming soon: AI auto-fix suggestions for your SQL scripts</li>
-        </ul>
-      </div>
-
     </div>
   );
 }
