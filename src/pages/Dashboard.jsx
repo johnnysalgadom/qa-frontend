@@ -306,16 +306,13 @@ export default function Dashboard() {
                   key={i}
                   className="p-3 bg-gray-50 rounded-lg shadow-sm border"
                 >
-                  <p className="text-sm font-semibold text-blue-700">{n.title}</p>
-                  <p className="text-xs mt-1 text-gray-600">{n.summary}</p>
-                  <a
+                  <p className="text-sm font-semibold text-blue-700">
+                    <a
                     href={n.url}
                     target="_blank"
-                    rel="noreferrer"
-                    className="text-xs text-blue-600 underline mt-2 block"
-                  >
-                    Leer más →
-                  </a>
+                    rel="noreferrer">{n.title}</a>
+                  </p>
+                  <p className="text-xs mt-1 text-gray-600">{n.summary}</p>
                 </div>
               ))
             ) : (
