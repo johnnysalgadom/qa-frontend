@@ -13,6 +13,8 @@ import ResetPassword from "./pages/ResetPassword.jsx";
 import Settings from "./pages/Settings";
 import Validate from "./pages/Validate";
 import Unauthorized from "./pages/Unauthorized";
+import Upgrade from "./pages/Upgrade";
+import Downgrade from "./pages/Downgrade";
 
 function App() {
 
@@ -34,6 +36,8 @@ function App() {
           <Route path="/reports" element={<ProtectedRoute> <Reports />  </ProtectedRoute> } />
           <Route path="/profile" element={<ProtectedRoute> <Profile />  </ProtectedRoute> } />
           <Route path="/settings" element={<ProtectedRoute> <Settings />  </ProtectedRoute> } />
+          <Route path="/Upgrade" element={<Upgrade />} />
+          <Route path="/Downgrade" element={<Downgrade />} />
 
           <Route path="/admin/*" element={<ProtectedRoute> <AdminRoutes />  </ProtectedRoute> } />
         </Route>

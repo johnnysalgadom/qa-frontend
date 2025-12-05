@@ -153,7 +153,7 @@ export default function Register() {
 
           <Link
             to="/"
-            className="inline-block mt-4 text-blue-700 hover:underline text-sm"
+            className="inline-block mt-4 text-blue-700 hover:underline text-sm hidden"
           >
             Change plan
           </Link>

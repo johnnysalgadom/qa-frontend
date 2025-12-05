@@ -23,6 +23,7 @@ export default function Dashboard() {
   const [dialects, setDialects] = useState(null);
   const [usage, setUsage] = useState(null);
   const [news, setNews] = useState(null);
+  const [freeStatus, setFreeStatus] = useState(null);
 
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState([]);
@@ -32,7 +33,6 @@ export default function Dashboard() {
   // ============================================================
   // LOADERS ASÍNCRONOS E INDEPENDIENTES
   // ============================================================
-
   async function loadPerformance() {
     try {
       const res = await API.get("/metrics/performance/month", { headers });
@@ -69,6 +69,15 @@ export default function Dashboard() {
     }
   }
 
+  async function loadFreeStatus() {
+    try {
+      const res = await API.get("/users/status/free-plan", { headers });
+      setFreeStatus(res.data);
+    } catch (err) {
+      console.error("Error loading free-plan-status:", err);
+    }
+  }
+
   // ============================================================
   // DISPARAR TODO EN PARALELO
   // ============================================================
@@ -77,6 +86,7 @@ export default function Dashboard() {
     loadDialects();
     loadUsage();
     loadNews();
+    loadFreeStatus();
   }, []);
 
   // ============================================================
@@ -96,7 +106,7 @@ export default function Dashboard() {
     } catch (err) {
       setChatMessages((prev) => [
         ...prev,
-        { from: "bot", text: "⚠ Error: No se pudo obtener respuesta." },
+        { from: "bot", text: "⚠ Error: No response could be obtained." },
       ]);
     }
   }
@@ -113,12 +123,36 @@ export default function Dashboard() {
         Dashboard Overview
       </motion.h2>
 
+      {/* *******************************************************
+                  FREE PLAN STATUS (si corresponde)
+      ******************************************************** */}
+      {freeStatus && freeStatus.free_days > 0 && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 rounded-md"
+        >
+          <p className="text-sm font-semibold">
+            Free trial: {freeStatus.days_used} / {freeStatus.free_days} days used
+          </p>
+
+          {freeStatus.free_expired && (
+            <p className="text-sm text-red-600 font-bold">
+              Your free trial has expired. 
+              <a href="/Upgrade">
+                &nbsp;Active your plan to continue full access.
+              </a>
+            </p>
+          )}
+        </motion.div>
+      )}
+
       {/* ============================================================
             CARDS — USAGE VS PLAN
       ============================================================ */}
       {usage ? (
         <div className="grid md:grid-cols-3 gap-6">
-          {[
+          {[ 
             {
               label: "SQL Validations Today",
               used: usage.sql_used,
@@ -217,15 +251,11 @@ export default function Dashboard() {
                   cy="50%"
                   labelLine={false}
                   outerRadius={100}
-                  fill="#8884d8"
                   dataKey="count"
                   nameKey="dialect"
                 >
                   {dialects.map((entry, idx) => (
-                    <Cell
-                      key={idx}
-                      fill={COLORS[idx % COLORS.length]}
-                    />
+                    <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip />
@@ -286,9 +316,7 @@ export default function Dashboard() {
           </div>
         </motion.div>
 
-        {/* ============================================================
-              NEWS + GOOGLE ADS
-        ============================================================ */}
+        {/* NEWS + ADS */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -308,9 +336,12 @@ export default function Dashboard() {
                 >
                   <p className="text-sm font-semibold text-blue-700">
                     <a
-                    href={n.url}
-                    target="_blank"
-                    rel="noreferrer">{n.title}</a>
+                      href={n.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {n.title}
+                    </a>
                   </p>
                   <p className="text-xs mt-1 text-gray-600">{n.summary}</p>
                 </div>
@@ -321,31 +352,9 @@ export default function Dashboard() {
 
           </div>
 
-          {/* GOOGLE ADS */}
-          <div className="mt-6 border-t pt-4">
-            <h4 className="text-sm text-gray-500 mb-2">Publicidad</h4>
-
-            <div className="w-full flex justify-center">
-              <div className="bg-gray-100 border rounded-lg p-4 text-center text-gray-500 text-xs w-full">
-                Google Ads (300x250)
-
-                {/* Aquí va tu script de Adsense */}
-                {/* 
-                <ins class="adsbygoogle"
-                    style={{ display: "block" }}
-                    data-ad-client="ca-pub-XXXXXXXXXXXX"
-                    data-ad-slot="YYYYYYYYYY"
-                    data-ad-format="auto"></ins>
-                <script>
-                     (adsbygoogle = window.adsbygoogle || []).push({});
-                </script>
-                */}
-              </div>
-            </div>
-          </div>
         </motion.div>
-
       </div>
+
     </div>
   );
 }

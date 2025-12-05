@@ -11,8 +11,9 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 
-// Modal simple
-// Modal de Contact Sales conectado al backend
+// --------------------------------------------------------
+// Contact Sales Modal
+// --------------------------------------------------------
 function CorporateModal({ open, onClose }) {
   const [form, setForm] = useState({
     name: "",
@@ -135,6 +136,9 @@ function CorporateModal({ open, onClose }) {
 }
 
 
+// --------------------------------------------------------
+// HOME PAGE
+// --------------------------------------------------------
 export default function Home() {
   const [plans, setPlans] = useState([]);
   const [loadingPlans, setLoadingPlans] = useState(true);
@@ -180,10 +184,12 @@ export default function Home() {
             Intelligent SQL validation, security auditing, and performance optimization powered by AI.
           </motion.p>
 
+          {/* BUTTONS */}
           <motion.div
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.7, delay: 0.6 }}
+            className="flex flex-col md:flex-row justify-center gap-4"
           >
             <Link
               to="/login"
@@ -191,6 +197,14 @@ export default function Home() {
             >
               Login to Metis <ArrowRight size={18} />
             </Link>
+
+            {/* 🔵 NUEVO: Botón Contact Sales para CORPORATE */}
+            <button
+              onClick={() => setOpenCorporate(true)}
+              className="bg-yellow-400 text-black font-semibold px-8 py-3 rounded-xl shadow-lg hover:bg-yellow-300 transition inline-flex items-center gap-2"
+            >
+              Contact Sales
+            </button>
           </motion.div>
         </div>
       </section>
@@ -198,7 +212,6 @@ export default function Home() {
       {/* ------------------------------ FEATURES ------------------------------ */}
       <section className="py-20 px-6">
         <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-10 text-center">
-
           {[
             {
               icon: <Shield size={45} className="mx-auto text-blue-700 mb-4" />,
@@ -232,8 +245,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ------------------------------ PRICING ------------------------------ */}
-      <section className="bg-white py-20 px-6">
+      {/* ------------------------------ PRICING (OCULTO) ------------------------------ */}
+      <section className="hidden">   {/* 🔵 NUEVO: OCULTAR PRICING */}
         <h2 className="text-3xl font-bold text-center text-blue-800 mb-12">
           Pricing Plans
         </h2>
@@ -243,52 +256,7 @@ export default function Home() {
         ) : (
           <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-8">
             {plans.map((plan, i) => (
-              <motion.div
-                key={plan.plan}
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.25 }}
-                className={`p-8 rounded-2xl shadow-lg border bg-gray-50
-                  ${plan.is_default ? "border-blue-700 scale-105 bg-blue-50" : ""}
-                `}
-              >
-                <h3 className="text-2xl font-bold text-blue-700 mb-3">
-                  {plan.description}
-                </h3>
-
-                <p className="text-4xl font-extrabold mb-6">
-                  {plan.is_budget_plan 
-                    ? "Get a budget"
-                    : plan.monthly_price === 0 ? "Free" : `$${plan.monthly_price}/mo`}
-                </p>
-
-                <ul className="space-y-3 text-sm">
-                  {Array.isArray(plan.features) &&
-                    plan.features.map((f, idx) => (
-                      <li key={idx} className="flex items-center gap-2">
-                        <CheckCircle className="text-green-600" /> {f}
-                      </li>
-                    ))}
-                </ul>
-
-                {/* BUTTON */}
-                {plan.is_budget_plan ? (
-                  <button
-                    onClick={() => setOpenCorporate(true)}
-                    className="block mt-8 bg-blue-700 text-white text-center py-2 rounded-lg hover:bg-blue-800 transition"
-                  >
-                    &nbsp; Contact Sales &nbsp;
-                  </button>
-                ) : (
-                  <Link
-                    to={`/register?plan=${plan.plan}`}
-                    className="block mt-8 bg-blue-700 text-white text-center py-2 rounded-lg hover:bg-blue-800 transition"
-                  >
-                    Select {plan.plan}
-                  </Link>
-                )}
-              </motion.div>
+              <div key={i}></div>
             ))}
           </div>
         )}

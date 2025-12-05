@@ -181,6 +181,17 @@ export default function Login() {
           Sign in with Google
         </button>
 
+        {/* Register Link */}
+        <div className="mt-6 text-center">
+          <span className="text-gray-600 text-sm">Don't have an account?</span>
+          <Link
+            to="/register?plan=basic"
+            className="text-blue-700 font-medium ml-1 text-sm hover:underline"
+          >
+            Create an account
+          </Link>
+        </div>
+
       </motion.div>
     </div>
   );
