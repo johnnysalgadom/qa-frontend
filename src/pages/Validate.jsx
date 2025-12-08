@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import API from "../services/api";
 import { useNavigate } from "react-router-dom";
@@ -16,17 +16,46 @@ function Validate() {
   const [file, setFile] = useState(null);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [dialect, setDialect] = useState("tsql"); // default
+  const [dialect, setDialect] = useState("tsql");
   const [showDialectTip, setShowDialectTip] = useState(false);
+
+  const [limitExceeded, setLimitExceeded] = useState(false);
+  const [limitMessage, setLimitMessage] = useState("");
 
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
+  // ==========================================================
+  // Load limit state on page load
+  // ==========================================================
+  useEffect(() => {
+    async function checkLimit() {
+      try {
+        const res = await API.get("/validator/check-sql-limit", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        setLimitExceeded(res.data.limit_exceeded);
+        setLimitMessage(res.data.message || "");
+      } catch (err) {
+        console.error("Error checking limit:", err);
+      }
+    }
+
+    checkLimit();
+  }, [token]);
+
+  // ==========================================================
+  // HANDLE FILE CHANGE
+  // ==========================================================
   const handleFileChange = (e) => {
     setFile(e.target.files[0]);
     setResult(null);
   };
 
+  // ==========================================================
+  // HANDLE VALIDATION (CHECK LIMIT FIRST)
+  // ==========================================================
   const handleUpload = async () => {
     if (!file) {
       alert("Please select a file.");
@@ -37,6 +66,19 @@ function Validate() {
     setResult(null);
 
     try {
+      // 1️⃣ CHECK LIMIT AGAIN BEFORE VALIDATION
+      const limitRes = await API.get("/validator/check-sql-limit", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (limitRes.data.limit_exceeded) {
+        setLimitExceeded(true);
+        setLimitMessage(limitRes.data.message);
+        setLoading(false);
+        return;
+      }
+
+      // 2️⃣ CONTINUE WITH SQL VALIDATION
       const formData = new FormData();
       formData.append("file", file);
 
@@ -60,7 +102,7 @@ function Validate() {
         logout();
         navigate("/login");
       } else {
-        alert("Error uploading file. Check console.");
+        alert("Error validating file.");
       }
     } finally {
       setLoading(false);
@@ -68,6 +110,9 @@ function Validate() {
     }
   };
 
+  // ==========================================================
+  // RENDER
+  // ==========================================================
   return (
     <div className="min-h-[80vh] flex flex-col">
       <h2 className="text-2xl font-bold text-blue-800">Validate SQL Script</h2>
@@ -79,7 +124,7 @@ function Validate() {
         {/* ===================== TOP BAR ===================== */}
         <div className="flex items-center gap-4 mb-6 flex-wrap">
 
-          {/* DIALECT SELECTOR + TOOLTIP */}
+          {/* DIALECT SELECTOR */}
           <div className="relative">
             <label className="font-medium text-gray-700 mr-2">Dialect:</label>
 
@@ -108,8 +153,7 @@ function Validate() {
                 <p className="font-semibold mb-1">What is Dialect?</p>
                 <p>SQL Dialect defines the SQL variant used in your script.</p>
                 <p className="mt-2 text-yellow-600">
-                  ⚠ <strong>Auto Detect is not 100% reliable.</strong>  
-                  It is recommended to choose the exact dialect.
+                  ⚠ <strong>Auto Detect is not 100% reliable.</strong>
                 </p>
               </div>
             )}
@@ -124,20 +168,26 @@ function Validate() {
             className="border rounded-lg p-2"
           />
 
-          {/* VALIDATE BUTTON */}
-          <button
-            onClick={handleUpload}
-            disabled={!file || loading}
-            className="bg-blue-700 text-white px-6 py-2 rounded-lg hover:bg-blue-800 transition disabled:opacity-50 flex items-center gap-2"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="animate-spin w-5 h-5" /> Validating...
-              </>
-            ) : (
-              "Validate file"
-            )}
-          </button>
+          {/* VALIDATE BUTTON OR LIMIT MESSAGE */}
+          {limitExceeded ? (
+            <div className="text-red-600 font-semibold text-sm">
+              ❌ {limitMessage || "Daily SQL validation limit reached"}
+            </div>
+          ) : (
+            <button
+              onClick={handleUpload}
+              disabled={!file || loading}
+              className="bg-blue-700 text-white px-6 py-2 rounded-lg hover:bg-blue-800 transition disabled:opacity-50 flex items-center gap-2"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="animate-spin w-5 h-5" /> Validating...
+                </>
+              ) : (
+                "Validate File"
+              )}
+            </button>
+          )}
         </div>
 
         {/* ===================== RESULTS ===================== */}
@@ -185,20 +235,13 @@ function Validate() {
               </tbody>
             </table>
 
-            {/* ================================================= */}
-            {/* SECTION 1: VISUAL PERFORMANCE (GAUGE + HEATMAP)  */}
-            {/* ================================================= */}
+            {/* VISUAL PERFORMANCE */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-14">
               <SqlPerformanceHeatmap onlyGauge analyzer={result.performance_analyzer} />
-
               <SqlPerformanceHeatmap onlyHeatmap analyzer={result.performance_analyzer} />
             </div>
 
-            {/* ================================================= */}
-            {/* SECTION 2: FINDINGS FIRST, THEN PERFORMANCE       */}
-            {/* ================================================= */}
-
-            {/* Standards Findings */}
+            {/* FINDINGS */}
             {result.findings?.length > 0 && (
               <div className="mb-10">
                 <h4 className="font-semibold text-gray-700 mb-2 flex items-center gap-2">
@@ -215,7 +258,7 @@ function Validate() {
               </div>
             )}
 
-            {/* Performance Analysis */}
+            {/* PERFORMANCE ANALYSIS */}
             {result.performance_analyzer && (
               <div className="bg-white border p-4 rounded-lg mb-10">
                 <h4 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">
@@ -229,7 +272,6 @@ function Validate() {
                   </span>
                 </p>
 
-                {/* Global recommendations */}
                 {result.performance_analyzer.recommendations?.length > 0 && (
                   <div className="mb-4">
                     <p className="font-semibold text-gray-700 mb-2">
@@ -243,7 +285,6 @@ function Validate() {
                   </div>
                 )}
 
-                {/* Details per sentence */}
                 {result.performance_analyzer.details?.length > 0 && (
                   <div>
                     <h5 className="font-semibold text-gray-700 mb-2">

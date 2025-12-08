@@ -19,7 +19,8 @@ export default function MenusPage() {
     icon: "",
     route: "",
     order_number: 1,
-    parent_id: "",
+    parent_id: 0,
+    visible: true,
   });
 
   async function fetchData() {
@@ -29,8 +30,13 @@ export default function MenusPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      setRows(res.data);
-      setMenus(res.data);
+      const cleaned = res.data.map((m) => ({
+        ...m,
+        visible: Boolean(m.visible),
+      }));
+
+      setRows(cleaned);
+      setMenus(cleaned);
 
     } catch (e) {
       if (e.response?.status === 401) logout();
@@ -39,7 +45,9 @@ export default function MenusPage() {
     }
   }
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => {
+    fetchData();
+  }, []);
 
   function onNew() {
     setEditing(null);
@@ -49,7 +57,8 @@ export default function MenusPage() {
       icon: "",
       route: "",
       order_number: 1,
-      parent_id: 0
+      parent_id: 0,
+      visible: true,
     });
     setOpen(true);
   }
@@ -57,13 +66,16 @@ export default function MenusPage() {
   function onEdit(r) {
     setEditing(r);
     setErrorMsg("");
+
     setForm({
       title: r.title,
       icon: r.icon || "",
       route: r.route || "",
-      order_number: r.order_number || 1,
-      parent_id: r.parent_id || 0,
+      order_number: r.order_number ?? 1,
+      parent_id: r.parent_id ?? 0,
+      visible: Boolean(r.visible),
     });
+
     setOpen(true);
   }
 
@@ -73,7 +85,6 @@ export default function MenusPage() {
     await API.delete(`/menus/${r.id}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-
     fetchData();
   }
 
@@ -83,7 +94,6 @@ export default function MenusPage() {
     await API.post(`/menus/menu-recovery/${r.id}`, {}, {
       headers: { Authorization: `Bearer ${token}` },
     });
-
     fetchData();
   }
 
@@ -91,21 +101,24 @@ export default function MenusPage() {
     e.preventDefault();
     setErrorMsg("");
 
-    if (!form.title.trim()) {
-      setErrorMsg("Title is mandatory.");
-      return;
-    }
-
     const headers = { Authorization: `Bearer ${token}` };
+
+    const payload = {
+      ...form,
+      order_number: Number(form.order_number),
+      parent_id: Number(form.parent_id),
+      visible: Boolean(form.visible),
+    };
 
     try {
       if (editing) {
-        await API.put(`/menus/${editing.id}`, form, { headers });
+        await API.put(`/menus/${editing.id}`, payload, { headers });
       } else {
-        await API.post("/menus", form, { headers });
+        await API.post("/menus", payload, { headers });
       }
       setOpen(false);
       fetchData();
+
     } catch (err) {
       setErrorMsg(err.response?.data?.detail || "Unexpected error");
     }
@@ -122,20 +135,20 @@ export default function MenusPage() {
       render: (row) => menuName(row.parent_id),
     },
     {
-      key: "status",
-      header: "Status",
+      key: "visible",
+      header: "Visible",
       render: (row) =>
-        row.status === 1 ? (
-          <span className="text-blue-700 font-semibold">● Active</span>
+        row.visible ? (
+          <span className="text-green-700 font-bold">YES</span>
         ) : (
-          <span className="text-gray-500 font-semibold">○ Inactive</span>
+          <span className="text-red-600 font-bold">NO</span>
         ),
     },
   ];
 
   function menuName(id) {
     const m = menus.find((x) => x.id === id);
-    return m ? m.title : "";
+    return m ? m.title : "(none)";
   }
 
   return (
@@ -143,7 +156,10 @@ export default function MenusPage() {
 
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold">Menus</h2>
-        <button onClick={onNew} className="px-4 py-2 rounded bg-blue-700 text-white">
+        <button
+          onClick={onNew}
+          className="px-4 py-2 rounded bg-blue-700 text-white"
+        >
           Add menu
         </button>
       </div>
@@ -160,7 +176,11 @@ export default function MenusPage() {
         />
       )}
 
-      <Modal open={open} title={editing ? "Edit Menu" : "New Menu"} onClose={() => setOpen(false)}>
+      <Modal
+        open={open}
+        title={editing ? "Edit Menu" : "New Menu"}
+        onClose={() => setOpen(false)}
+      >
         <form className="space-y-3" onSubmit={onSubmit}>
           {errorMsg && (
             <div className="bg-red-100 text-red-600 p-2 rounded border border-red-300">
@@ -168,6 +188,7 @@ export default function MenusPage() {
             </div>
           )}
 
+          {/* TITLE */}
           <div>
             <label className="block text-sm font-medium">Title</label>
             <input
@@ -178,6 +199,7 @@ export default function MenusPage() {
             />
           </div>
 
+          {/* ICON */}
           <div>
             <label className="block text-sm font-medium">Icon</label>
             <input
@@ -187,6 +209,7 @@ export default function MenusPage() {
             />
           </div>
 
+          {/* ROUTE */}
           <div>
             <label className="block text-sm font-medium">Route</label>
             <input
@@ -196,32 +219,60 @@ export default function MenusPage() {
             />
           </div>
 
+          {/* ORDER NUMBER */}
           <div>
             <label className="block text-sm font-medium">Order</label>
             <input
               type="number"
               className="w-full border rounded p-2"
               value={form.order_number}
-              onChange={(e) => setForm({ ...form, order_number: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, order_number: e.target.value })
+              }
             />
           </div>
 
+          {/* PARENT MENU */}
           <div>
             <label className="block text-sm font-medium">Parent Menu</label>
             <select
               className="w-full border rounded p-2"
               value={form.parent_id}
-              onChange={(e) => setForm({ ...form, parent_id: e.target.value })}
+              onChange={(e) =>
+                setForm({ ...form, parent_id: e.target.value })
+              }
             >
-              <option value="0">(none)</option>
-              {menus.map((m) => (
-                <option key={m.id} value={m.id}>{m.title}</option>
-              ))}
+              <option value={0}>(none)</option>
+
+              {menus
+                .filter((m) => !editing || m.id !== editing.id)
+                .map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.title}
+                  </option>
+                ))}
             </select>
           </div>
 
+          {/* VISIBLE */}
+          <div className="flex items-center gap-2">
+            <label className="block text-sm font-medium">Visible</label>
+            <input
+              type="checkbox"
+              checked={form.visible}
+              onChange={(e) =>
+                setForm({ ...form, visible: e.target.checked })
+              }
+            />
+          </div>
+
+          {/* SUBMIT */}
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={() => setOpen(false)} className="px-4 py-2 border rounded">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="px-4 py-2 border rounded"
+            >
               Cancel
             </button>
             <button className="px-4 py-2 bg-green-600 text-white rounded">

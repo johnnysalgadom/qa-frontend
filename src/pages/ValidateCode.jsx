@@ -1,0 +1,218 @@
+import React, { useState, useRef } from "react";
+import API from "../services/api";
+import { useAuth } from "../context/AuthContext";
+import {
+  FileCode,
+  Shield,
+  Zap,
+  Filter,
+  ChevronDown,
+  ChevronUp,
+  AlertTriangle,
+  BadgeInfo,
+} from "lucide-react";
+
+export default function ValidateCode() {
+  const { token } = useAuth();
+  const [file, setFile] = useState(null);
+  const [result, setResult] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const fileRef = useRef(null);
+
+  const severityColors = {
+    info: "bg-gray-200 text-gray-700",
+    low: "bg-blue-200 text-blue-700",
+    medium: "bg-yellow-200 text-yellow-700",
+    high: "bg-orange-300 text-orange-900",
+    critical: "bg-red-600 text-white",
+  };
+
+  const handleUpload = async () => {
+    if (!file) return alert("Please select a code file.");
+
+    setLoading(true);
+    setResult(null);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await API.post("/validator/code-analyze", formData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "multipart/form-data",
+        },
+      });
+
+      setResult(res.data);
+    } catch (err) {
+      console.error(err);
+      alert("Error analyzing code.");
+    } finally {
+      setLoading(false);
+      fileRef.current.value = null;
+    }
+  };
+
+  const filteredFindings =
+    !result?.findings || selectedCategory === "all"
+      ? result?.findings || []
+      : result.findings.filter((f) => f.category === selectedCategory);
+
+  return (
+    <div className="min-h-[85vh]">
+      <h2 className="text-3xl font-bold text-blue-800 mb-2 flex items-center gap-2">
+        <FileCode size={26} /> Code Quality & Security Validator
+      </h2>
+      <p className="text-gray-600 mb-6">
+        Upload a file to analyze performance, security (OWASP), and code quality.
+      </p>
+
+      {/* Upload section */}
+      <div className="bg-white p-6 rounded-xl shadow border mb-8">
+        <div className="flex flex-col md:flex-row gap-4 items-center">
+
+          <input
+            type="file"
+            ref={fileRef}
+            accept=".py,.php,.java,.cs,.txt"
+            onChange={(e) => setFile(e.target.files[0])}
+            className="border p-2 rounded-lg w-full md:w-auto"
+          />
+
+          <button
+            disabled={!file || loading}
+            onClick={handleUpload}
+            className="bg-blue-700 text-white px-6 py-2 rounded-lg hover:bg-blue-800 disabled:opacity-50"
+          >
+            {loading ? "Analyzing..." : "Analyze Code"}
+          </button>
+        </div>
+      </div>
+
+      {/* Result section */}
+      {result && (
+        <div className="bg-white p-6 rounded-xl shadow border">
+
+          {/* ================= SCORE BAR ================= */}
+          <div className="mb-6">
+            <h3 className="text-xl font-bold text-gray-700 mb-2">Score</h3>
+
+            <div className="w-full bg-gray-200 rounded-lg h-6 overflow-hidden">
+              <div
+                className={`h-full ${
+                  result.score > 80
+                    ? "bg-green-500"
+                    : result.score > 60
+                    ? "bg-yellow-500"
+                    : result.score > 40
+                    ? "bg-orange-500"
+                    : "bg-red-600"
+                }`}
+                style={{ width: `${result.score}%` }}
+              ></div>
+            </div>
+
+            <p className="mt-2 text-gray-700 font-semibold">
+              {result.score} / 100 — {result.summary}
+            </p>
+          </div>
+
+          {/* ================= FILTERS ================= */}
+          <div className="mb-4 flex items-center gap-3">
+            <Filter size={20} className="text-blue-700" />
+            <select
+              className="border px-3 py-2 rounded-lg"
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+            >
+              <option value="all">Show all</option>
+              <option value="security">Security (OWASP)</option>
+              <option value="performance">Performance</option>
+              <option value="clean_code">Clean Code</option>
+            </select>
+          </div>
+
+          {/* ================= FINDINGS LIST ================= */}
+          <div className="space-y-4">
+            {filteredFindings.length === 0 && (
+              <p className="text-gray-500">No issues for the selected category.</p>
+            )}
+
+            {filteredFindings.map((f, idx) => (
+              <FindingItem key={idx} finding={f} severityColors={severityColors} />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+// =========================================================
+// COMPONENT: Finding Item (Collapsible)
+// =========================================================
+function FindingItem({ finding, severityColors }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="border rounded-lg p-4 bg-gray-50">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <span
+            className={`px-3 py-1 text-xs rounded-full font-semibold ${severityColors[finding.severity]}`}
+          >
+            {finding.severity.toUpperCase()}
+          </span>
+
+          <span className="ml-3 font-semibold text-gray-800">
+            {finding.description}
+          </span>
+        </div>
+
+        <button onClick={() => setOpen(!open)} className="text-blue-700">
+          {open ? <ChevronUp /> : <ChevronDown />}
+        </button>
+      </div>
+
+      {/* Collapsible content */}
+      {open && (
+        <div className="mt-3 space-y-2 text-sm text-gray-700">
+
+          {finding.owasp && (
+            <div className="flex items-center gap-2 text-red-700 font-semibold">
+              <AlertTriangle size={16} />
+              <span>OWASP: {finding.owasp}</span>
+            </div>
+          )}
+
+          <p>
+            <b>Category:</b> {finding.category}
+          </p>
+
+          {finding.line && (
+            <p>
+              <b>Line:</b> {finding.line}
+            </p>
+          )}
+
+          {finding.rule_id && (
+            <p>
+              <b>Rule ID:</b> {finding.rule_id}
+            </p>
+          )}
+
+          {finding.recommendation && (
+            <p className="bg-white p-2 border rounded text-gray-800">
+              <b>Recommendation:</b> {finding.recommendation}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

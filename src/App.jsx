@@ -1,4 +1,5 @@
 import AdminRoutes from "./features/admin/Index.jsx";
+import ReportRoutes from "./reports/Index.jsx";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import DashboardLayout from "./layouts/DashboardLayout";
 import Dashboard from "./pages/Dashboard";
@@ -14,7 +15,7 @@ import Settings from "./pages/Settings";
 import Validate from "./pages/Validate";
 import Unauthorized from "./pages/Unauthorized";
 import Upgrade from "./pages/Upgrade";
-import Downgrade from "./pages/Downgrade";
+import ValidateCode from "./pages/ValidateCode.jsx";
 
 function App() {
 
@@ -36,10 +37,11 @@ function App() {
           <Route path="/reports" element={<ProtectedRoute> <Reports />  </ProtectedRoute> } />
           <Route path="/profile" element={<ProtectedRoute> <Profile />  </ProtectedRoute> } />
           <Route path="/settings" element={<ProtectedRoute> <Settings />  </ProtectedRoute> } />
-          <Route path="/Upgrade" element={<Upgrade />} />
-          <Route path="/Downgrade" element={<Downgrade />} />
+          <Route path="/upgrade" element={<ProtectedRoute> <Upgrade />  </ProtectedRoute> } />
+          <Route path="/validate-code" element={<ProtectedRoute> <ValidateCode />  </ProtectedRoute> } />
 
           <Route path="/admin/*" element={<ProtectedRoute> <AdminRoutes />  </ProtectedRoute> } />
+          <Route path="/reports/*" element={<ProtectedRoute> <ReportRoutes />  </ProtectedRoute> } />
         </Route>
       </Routes>
     </BrowserRouter>

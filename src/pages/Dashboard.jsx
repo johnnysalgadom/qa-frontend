@@ -3,8 +3,16 @@ import API from "../services/api";
 import { useAuth } from "../context/AuthContext";
 
 import {
-  LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer,
-  PieChart, Pie, Cell,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
 } from "recharts";
 
 import { motion } from "framer-motion";
@@ -12,7 +20,7 @@ import {
   Send,
   Sparkles,
   TrendingUp,
-  MessageSquare
+  MessageSquare,
 } from "lucide-react";
 
 export default function Dashboard() {
@@ -25,13 +33,18 @@ export default function Dashboard() {
   const [news, setNews] = useState(null);
   const [freeStatus, setFreeStatus] = useState(null);
 
+  // NEW STATES FOR CODE ANALYTICS
+  const [codePerf, setCodePerf] = useState(null);
+  const [codeLangs, setCodeLangs] = useState(null);
+  const [codeToday, setCodeToday] = useState(null);
+
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState([]);
 
   const COLORS = ["#2563eb", "#16a34a", "#f97316", "#7c3aed", "#dc2626"];
 
   // ============================================================
-  // LOADERS ASÍNCRONOS E INDEPENDIENTES
+  // LOAD SQL METRICS
   // ============================================================
   async function loadPerformance() {
     try {
@@ -79,7 +92,29 @@ export default function Dashboard() {
   }
 
   // ============================================================
-  // DISPARAR TODO EN PARALELO
+  // LOAD CODE METRICS (NEW)
+  // ============================================================
+  async function loadCodeMetrics() {
+    try {
+      const res = await API.get("/metrics/code-validation", { headers });
+      setCodePerf(res.data.monthly_scores);
+      setCodeLangs(res.data.languages);
+    } catch (err) {
+      console.error("Error loading code metrics:", err);
+    }
+  }
+
+  async function loadCodeToday() {
+    try {
+      const res = await API.get("/metrics/code-today", { headers });
+      setCodeToday(res.data);
+    } catch (err) {
+      console.error("Error loading code-today:", err);
+    }
+  }
+
+  // ============================================================
+  // RUN EVERYTHING IN PARALLEL
   // ============================================================
   useEffect(() => {
     loadPerformance();
@@ -87,6 +122,8 @@ export default function Dashboard() {
     loadUsage();
     loadNews();
     loadFreeStatus();
+    loadCodeMetrics();
+    loadCodeToday();
   }, []);
 
   // ============================================================
@@ -103,7 +140,7 @@ export default function Dashboard() {
       const res = await API.post("/ai/chat", { question: userMsg.text });
       const botMsg = { from: "bot", text: res.data.answer };
       setChatMessages((prev) => [...prev, botMsg]);
-    } catch (err) {
+    } catch {
       setChatMessages((prev) => [
         ...prev,
         { from: "bot", text: "⚠ Error: No response could be obtained." },
@@ -123,9 +160,7 @@ export default function Dashboard() {
         Dashboard Overview
       </motion.h2>
 
-      {/* *******************************************************
-                  FREE PLAN STATUS (si corresponde)
-      ******************************************************** */}
+      {/* FREE TRIAL NOTICE */}
       {freeStatus && freeStatus.free_days > 0 && (
         <motion.div
           initial={{ opacity: 0 }}
@@ -138,71 +173,80 @@ export default function Dashboard() {
 
           {freeStatus.free_expired && (
             <p className="text-sm text-red-600 font-bold">
-              Your free trial has expired. 
-              <a href="/Upgrade">
-                &nbsp;Active your plan to continue full access.
-              </a>
+              Your free trial has expired.
+              <a href="/Upgrade">&nbsp;Activate your plan to continue full access.</a>
             </p>
           )}
         </motion.div>
       )}
 
       {/* ============================================================
-            CARDS — USAGE VS PLAN
+            CARDS — SQL + CODE DAILY USAGE
       ============================================================ */}
-      {usage ? (
-        <div className="grid md:grid-cols-3 gap-6">
-          {[ 
-            {
-              label: "SQL Validations Today",
-              used: usage.sql_used,
-              limit: usage.sql_limit,
-              percent: usage.percent_sql,
-              color: "text-blue-700",
-            },
-            {
-              label: "Code Validations Today",
-              used: usage.code_used,
-              limit: usage.code_limit,
-              percent: usage.percent_code,
-              color: "text-green-700",
-            },
-            {
-              label: "Plan Status",
-              used: usage.sql_used + usage.code_used,
-              limit: usage.sql_limit + usage.code_limit,
-              percent:
-                ((usage.sql_used + usage.code_used) /
-                  (usage.sql_limit + usage.code_limit)) * 100,
-              color: "text-purple-700",
-            },
-          ].map((c, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white rounded-xl p-6 shadow-md border hover:shadow-lg transition"
-            >
-              <p className="text-sm text-gray-500">{c.label}</p>
-              <h3 className={`text-3xl font-bold ${c.color}`}>
-                {c.used}/{c.limit}
-              </h3>
-              <p className="text-sm text-gray-500">
-                {c.percent.toFixed(1)}% used
-              </p>
-            </motion.div>
-          ))}
-        </div>
-      ) : (
-        <p className="text-gray-500">Loading usage...</p>
-      )}
+      <div className="grid md:grid-cols-3 gap-6">
+        {/* SQL Validations Today */}
+        {usage && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-white rounded-xl p-6 shadow-md border"
+          >
+            <p className="text-sm text-gray-500">SQL Validations Today</p>
+            <h3 className="text-3xl font-bold text-blue-700">
+              {usage.sql_used}/{usage.sql_limit}
+            </h3>
+            <p className="text-sm text-gray-500">
+              {usage.percent_sql.toFixed(1)}% used
+            </p>
+          </motion.div>
+        )}
+
+        {/* CODE Validations Today */}
+        {codeToday && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-white rounded-xl p-6 shadow-md border"
+          >
+            <p className="text-sm text-gray-500">Code Validations Today</p>
+            <h3 className="text-3xl font-bold text-green-700">
+              {codeToday.code_used}/{codeToday.code_limit}
+            </h3>
+            <p className="text-sm text-gray-500">
+              {codeToday.percent_used.toFixed(1)}% used
+            </p>
+          </motion.div>
+        )}
+
+        {/* PLAN STATUS SUM */}
+        {usage && codeToday && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-white rounded-xl p-6 shadow-md border"
+          >
+            <p className="text-sm text-gray-500">Plan Status</p>
+            <h3 className="text-3xl font-bold text-purple-700">
+              {usage.sql_used + codeToday.code_used}/
+              {usage.sql_limit + codeToday.code_limit}
+            </h3>
+            <p className="text-sm text-gray-500">
+              {(
+                ((usage.sql_used + codeToday.code_used) /
+                  (usage.sql_limit + codeToday.code_limit)) *
+                100
+              ).toFixed(1)}
+              % used
+            </p>
+          </motion.div>
+        )}
+      </div>
 
       {/* ============================================================
-            CHARTS — PERFORMANCE & DIALECTS
+            SQL CHARTS
       ============================================================ */}
       <div className="grid md:grid-cols-2 gap-10">
-
-        {/* LINE CHART */}
+        {/* SQL PERFORMANCE */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -219,12 +263,7 @@ export default function Dashboard() {
                 <XAxis dataKey="month" />
                 <YAxis domain={[0, 100]} />
                 <Tooltip />
-                <Line
-                  type="monotone"
-                  dataKey="avg_score"
-                  stroke="#2563eb"
-                  strokeWidth={3}
-                />
+                <Line type="monotone" dataKey="avg_score" stroke="#2563eb" strokeWidth={3} />
               </LineChart>
             </ResponsiveContainer>
           ) : (
@@ -232,7 +271,7 @@ export default function Dashboard() {
           )}
         </motion.div>
 
-        {/* PIE CHART */}
+        {/* SQL VALIDATIONS BY DIALECT */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -268,10 +307,86 @@ export default function Dashboard() {
       </div>
 
       {/* ============================================================
-            AI CHAT + NEWS / ADS
+            CODE ANALYTICS (NEW SECTION)
+      ============================================================ */}
+      <div className="mt-12">
+        <h2 className="text-2xl font-bold text-green-700 mb-4">
+          Code Analysis Overview
+        </h2>
+
+        <div className="grid md:grid-cols-2 gap-10">
+          
+          {/* CODE PERFORMANCE CHART */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-white p-6 rounded-xl shadow-md"
+          >
+            <h3 className="font-bold text-green-700 mb-4">
+              Code Performance (Monthly Avg)
+            </h3>
+
+            {codePerf ? (
+              <ResponsiveContainer width="100%" height={250}>
+                <LineChart data={codePerf}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" />
+                  <YAxis domain={[0, 100]} />
+                  <Tooltip />
+                  <Line
+                    type="monotone"
+                    dataKey="avg_score"
+                    stroke="#16a34a"
+                    strokeWidth={3}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <p className="text-gray-500">Loading code performance...</p>
+            )}
+          </motion.div>
+
+          {/* CODE VALIDATIONS BY LANGUAGE */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-white p-6 rounded-xl shadow-md"
+          >
+            <h3 className="font-bold text-green-700 mb-4">
+              Code Validations by Language
+            </h3>
+
+            {codeLangs ? (
+              <ResponsiveContainer width="100%" height={250}>
+                <PieChart>
+                  <Pie
+                    data={codeLangs}
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={100}
+                    dataKey="count"
+                    nameKey="language"
+                  >
+                    {codeLangs.map((entry, idx) => (
+                      <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <p className="text-gray-500">Loading languages...</p>
+            )}
+          </motion.div>
+
+        </div>
+      </div>
+
+      {/* ============================================================
+            AI CHAT + NEWS
       ============================================================ */}
       <div className="grid md:grid-cols-2 gap-6">
-
+        
         {/* AI CHAT */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -282,7 +397,6 @@ export default function Dashboard() {
             <MessageSquare /> IT AI Assistant
           </h3>
 
-          {/* CHAT WINDOW */}
           <div className="flex-1 border rounded-lg p-3 overflow-y-auto h-64 bg-gray-50 space-y-3">
             {chatMessages.map((m, i) => (
               <div
@@ -298,7 +412,6 @@ export default function Dashboard() {
             ))}
           </div>
 
-          {/* INPUT */}
           <div className="mt-4 flex gap-2">
             <input
               className="flex-1 border rounded-lg p-2"
@@ -316,7 +429,7 @@ export default function Dashboard() {
           </div>
         </motion.div>
 
-        {/* NEWS + ADS */}
+        {/* NEWS */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -327,7 +440,6 @@ export default function Dashboard() {
           </h3>
 
           <div className="space-y-4 flex-1 overflow-y-auto pr-1">
-
             {news ? (
               news.map((n, i) => (
                 <div
@@ -335,11 +447,7 @@ export default function Dashboard() {
                   className="p-3 bg-gray-50 rounded-lg shadow-sm border"
                 >
                   <p className="text-sm font-semibold text-blue-700">
-                    <a
-                      href={n.url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
+                    <a href={n.url} target="_blank" rel="noreferrer">
                       {n.title}
                     </a>
                   </p>
@@ -349,10 +457,9 @@ export default function Dashboard() {
             ) : (
               <p className="text-gray-500 text-sm">Loading news...</p>
             )}
-
           </div>
-
         </motion.div>
+
       </div>
 
     </div>
