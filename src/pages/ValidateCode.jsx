@@ -1,15 +1,12 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import API from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import {
   FileCode,
-  Shield,
-  Zap,
   Filter,
   ChevronDown,
   ChevronUp,
   AlertTriangle,
-  BadgeInfo,
 } from "lucide-react";
 
 export default function ValidateCode() {
@@ -19,6 +16,9 @@ export default function ValidateCode() {
   const [loading, setLoading] = useState(false);
 
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [limitExceeded, setLimitExceeded] = useState(false);
+  const [limitData, setLimitData] = useState(null);
+
   const fileRef = useRef(null);
 
   const severityColors = {
@@ -29,8 +29,33 @@ export default function ValidateCode() {
     critical: "bg-red-600 text-white",
   };
 
+  // ============================================================
+  // LOAD DAILY LIMIT (on load and after analyze)
+  // ============================================================
+  async function checkCodeLimit() {
+    try {
+      const res = await API.get("/validator/check-code-limit", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      setLimitExceeded(res.data.limit_exceeded);
+      setLimitData(res.data);
+
+    } catch (err) {
+      console.error("Error checking code limit:", err);
+    }
+  }
+
+  useEffect(() => {
+    checkCodeLimit();
+  }, []);
+
+  // ============================================================
+  // UPLOAD & ANALYZE FILE
+  // ============================================================
   const handleUpload = async () => {
     if (!file) return alert("Please select a code file.");
+    if (limitExceeded) return alert("Your daily code validation limit has been reached.");
 
     setLoading(true);
     setResult(null);
@@ -46,13 +71,17 @@ export default function ValidateCode() {
         },
       });
 
-      setResult(res.data);
+      setResult(res.data.analysis);
+
+      // 🔄 Check again after analyzing
+      await checkCodeLimit();
+
     } catch (err) {
       console.error(err);
       alert("Error analyzing code.");
     } finally {
       setLoading(false);
-      fileRef.current.value = null;
+      if (fileRef.current) fileRef.current.value = null;
     }
   };
 
@@ -70,6 +99,17 @@ export default function ValidateCode() {
         Upload a file to analyze performance, security (OWASP), and code quality.
       </p>
 
+      {/* ================= DAILY LIMIT ALERT ================= */}
+      {limitExceeded && (
+        <div className="bg-red-100 border border-red-400 text-red-700 p-3 rounded mb-6 font-semibold">
+          <AlertTriangle className="inline mr-2" size={18} />
+          You have reached your daily Code Validation limit (
+          {limitData?.code_used}/{limitData?.code_limit}).  
+          <br />
+          The validation button is disabled until tomorrow.
+        </div>
+      )}
+
       {/* Upload section */}
       <div className="bg-white p-6 rounded-xl shadow border mb-8">
         <div className="flex flex-col md:flex-row gap-4 items-center">
@@ -83,9 +123,13 @@ export default function ValidateCode() {
           />
 
           <button
-            disabled={!file || loading}
+            disabled={!file || loading || limitExceeded}
             onClick={handleUpload}
-            className="bg-blue-700 text-white px-6 py-2 rounded-lg hover:bg-blue-800 disabled:opacity-50"
+            className={`px-6 py-2 rounded-lg text-white ${
+              limitExceeded
+                ? "bg-gray-400 cursor-not-allowed"
+                : "bg-blue-700 hover:bg-blue-800"
+            }`}
           >
             {loading ? "Analyzing..." : "Analyze Code"}
           </button>

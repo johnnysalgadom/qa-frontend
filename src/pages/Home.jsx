@@ -8,6 +8,7 @@ import {
   BarChart3,
   ArrowRight,
   Mail,
+  AlertTriangle
 } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -198,7 +199,6 @@ export default function Home() {
               Login to Metis <ArrowRight size={18} />
             </Link>
 
-            {/* 🔵 NUEVO: Botón Contact Sales para CORPORATE */}
             <button
               onClick={() => setOpenCorporate(true)}
               className="bg-yellow-400 text-black font-semibold px-8 py-3 rounded-xl shadow-lg hover:bg-yellow-300 transition inline-flex items-center gap-2"
@@ -243,23 +243,36 @@ export default function Home() {
             </motion.div>
           ))}
         </div>
-      </section>
 
-      {/* ------------------------------ PRICING (OCULTO) ------------------------------ */}
-      <section className="hidden">   {/* 🔵 NUEVO: OCULTAR PRICING */}
-        <h2 className="text-3xl font-bold text-center text-blue-800 mb-12">
-          Pricing Plans
-        </h2>
+        {/* -------------------------------------------------------------
+            🔵 NEW DISCLOSURE / DISCLAIMER
+        -------------------------------------------------------------- */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true }}
+          className="max-w-4xl mx-auto mt-10 bg-yellow-100 border-l-4 border-yellow-600 p-5 rounded-md flex items-start gap-4 shadow"
+        >
+          <AlertTriangle size={30} className="text-yellow-700 mt-1" />
 
-        {loadingPlans ? (
-          <p className="text-center text-gray-500">Loading plans…</p>
-        ) : (
-          <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-8">
-            {plans.map((plan, i) => (
-              <div key={i}></div>
-            ))}
+          <div>
+            <p className="text-yellow-800 font-semibold text-lg">
+              Important Notice
+            </p>
+
+            <p className="text-yellow-800 text-sm mt-1 leading-relaxed">
+              Metis QA Engine is an automated assistant that helps identify potential SQL, code quality, and security issues.  
+              However, it does <b>not replace a professional vulnerability assessment, penetration test, or full Quality Assurance review.</b>
+            </p>
+
+            <button
+              onClick={() => setOpenCorporate(true)}
+              className="mt-3 bg-yellow-600 text-white px-4 py-2 rounded-lg hover:bg-yellow-700 transition text-sm inline-flex items-center gap-2"
+            >
+              Contact Sales for Full QA & Security Services <ArrowRight size={16}/>
+            </button>
           </div>
-        )}
+        </motion.div>
       </section>
 
       {/* ------------------------------ WHO WE ARE ------------------------------ */}
@@ -296,7 +309,6 @@ export default function Home() {
         </motion.p>
       </footer>
 
-      {/* ------------------------------ CORPORATE MODAL ------------------------------ */}
       <CorporateModal
         open={openCorporate}
         onClose={() => setOpenCorporate(false)}
