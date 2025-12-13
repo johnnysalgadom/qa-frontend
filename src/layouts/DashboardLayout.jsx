@@ -27,7 +27,6 @@ export default function DashboardLayout() {
 
   if (!token) return <Navigate to="/login" replace />;
 
-  // Renderizado recursivo del menú
   function renderMenuTree(nodes, level = 0) {
     return (
       <ul className={`${level > 0 ? "ml-4" : ""} space-y-1`}>
@@ -44,7 +43,9 @@ export default function DashboardLayout() {
             </Link>
 
             {item.children?.length > 0 && (
-              <div className="mt-1">{renderMenuTree(item.children, level + 1)}</div>
+              <div className="mt-1">
+                {renderMenuTree(item.children, level + 1)}
+              </div>
             )}
           </li>
         ))}
@@ -53,65 +54,63 @@ export default function DashboardLayout() {
   }
 
   return (
-    <div className="flex min-h-screen w-screen bg-gray-100 overflow-hidden">
+    <div className="flex min-h-screen w-full bg-gray-100 overflow-hidden">
 
-      {/* ===================================================
-             SIDEBAR
-         =================================================== */}
+      {/* ===================== SIDEBAR ===================== */}
       <aside className="w-64 bg-blue-800 text-white flex flex-col">
-        <div className="p-2">
-          <img src={logoMetis} alt="Metis QA Engine" className="w-32 mx-auto" />
+        <div className="p-3">
+          <img
+            src={logoMetis}
+            alt="Metis QA Engine"
+            className="w-32 mx-auto"
+          />
         </div>
 
-        {/* Menú dinámico */}
-        <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
+        {/* MENU */}
+        <nav className="flex-1 p-4 overflow-y-auto">
           <div className="mt-4 border-t border-blue-700 pt-4">
             {renderMenuTree(menus)}
           </div>
-
-          {/* ===================================================
-                 BOTÓN UPGRADE / DOWNGRADE (debajo del menú)
-             =================================================== */}
-          <div className="mt-6 p-2 border-t border-blue-700 pt-4">
-
-            {/* Si NO es PLUS → mostrar UPGRADE */}
-            {(!user?.plan || user.plan === "basic") && (
-              <button
-                onClick={() => navigate("/upgrade")}
-                className="w-full py-2 bg-yellow-400 text-black font-semibold rounded hover:bg-yellow-500 transition shadow"
-              >
-                ⭐ Upgrade to PLUS
-              </button>
-            )}
-
-          </div>
         </nav>
 
-        {/* Botón Salir */}
-        <div className="p-4 border-t border-blue-700">
-          <button
-            onClick={handleLogout}
-            className="w-full py-2 bg-red-600 rounded hover:bg-red-700 transition"
+        {/* FOOTER SIDEBAR */}
+        <div className="p-4 border-t border-blue-700 text-xs text-blue-100 text-center">
+          Operated by{" "}
+          <a
+            href="https://southtechsoftware.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-white"
           >
-            Salir
-          </button>
+            SouthTech Software Solutions LLC
+          </a>
         </div>
       </aside>
 
-      {/* ===================================================
-             CONTENIDO PRINCIPAL
-         =================================================== */}
-      <main className="flex-1 flex flex-col w-full h-screen overflow-hidden">
-        <header className="bg-white shadow-sm p-4 flex justify-between items-center">
-          <span className="text-gray-700 text-sm">
-            Bienvenido 👋 {user?.email || "Usuario"}
-          </span>
+      {/* ===================== MAIN ===================== */}
+      <main className="flex-1 flex flex-col h-screen overflow-hidden">
+
+        {/* HEADER */}
+        <header className="bg-white shadow-sm px-6 py-3 flex justify-between items-center">
+          <div>
+            <p className="text-sm text-gray-500">Welcome</p>
+            <p className="text-lg font-semibold text-gray-800">
+              {user?.email || "User"}
+            </p>
+          </div>
+
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-2 text-sm text-red-600 hover:text-red-700 font-medium"
+          >
+            <Icons.LogOut size={16} />
+            Logout
+          </button>
         </header>
 
-        <section className="flex-1 overflow-y-auto bg-gray-50 w-full h-full p-2 m-0">
-          <div className="h-full">
-            <Outlet />
-          </div>
+        {/* CONTENT */}
+        <section className="flex-1 overflow-y-auto bg-gray-50 p-4">
+          <Outlet />
         </section>
       </main>
     </div>

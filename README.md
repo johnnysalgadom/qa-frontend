@@ -36,4 +36,4 @@ Build:
   },
 2. Check settings key/value on .env.production file
 3. npm run build
-4. Copy "dist" folder to physical path on the production server.
+4. Copy the "dist" folder to the physical path on the production server.

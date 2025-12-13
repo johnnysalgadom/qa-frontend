@@ -21,6 +21,8 @@ export default function ValidateCode() {
 
   const fileRef = useRef(null);
 
+  const allowedExtensions = [".py", ".php", ".java", ".cs"];
+  
   const severityColors = {
     info: "bg-gray-200 text-gray-700",
     low: "bg-blue-200 text-blue-700",
@@ -30,7 +32,7 @@ export default function ValidateCode() {
   };
 
   // ============================================================
-  // LOAD DAILY LIMIT (on load and after analyze)
+  // LOAD DAILY LIMIT
   // ============================================================
   async function checkCodeLimit() {
     try {
@@ -51,11 +53,30 @@ export default function ValidateCode() {
   }, []);
 
   // ============================================================
-  // UPLOAD & ANALYZE FILE
+  // VALIDATE FILE EXTENSION
+  // ============================================================
+  function validateExtension(file) {
+    if (!file) return false;
+
+    const name = file.name.toLowerCase();
+    return allowedExtensions.some(ext => name.endsWith(ext));
+  }
+
+  // ============================================================
+  // UPLOAD & ANALYZE
   // ============================================================
   const handleUpload = async () => {
-    if (!file) return alert("Please select a code file.");
-    if (limitExceeded) return alert("Your daily code validation limit has been reached.");
+    if (!file) return alert("Please select a file.");
+
+    if (!validateExtension(file)) {
+      return alert(
+        "Invalid file type.\n\nAllowed extensions:\n- .py\n- .php\n- .java\n- .cs"
+      );
+    }
+
+    if (limitExceeded) {
+      return alert("Your daily code validation limit has been reached.");
+    }
 
     setLoading(true);
     setResult(null);
@@ -73,7 +94,7 @@ export default function ValidateCode() {
 
       setResult(res.data.analysis);
 
-      // 🔄 Check again after analyzing
+      // Re-check limit after analyzing
       await checkCodeLimit();
 
     } catch (err) {
@@ -95,8 +116,14 @@ export default function ValidateCode() {
       <h2 className="text-3xl font-bold text-blue-800 mb-2 flex items-center gap-2">
         <FileCode size={26} /> Code Quality & Security Validator
       </h2>
-      <p className="text-gray-600 mb-6">
+
+      <p className="text-gray-600 mb-3">
         Upload a file to analyze performance, security (OWASP), and code quality.
+      </p>
+
+      {/* Allowed extensions message */}
+      <p className="text-sm text-blue-700 font-semibold mb-6">
+        Allowed file types: <span className="text-blue-900">.py, .php, .java, .cs</span>
       </p>
 
       {/* ================= DAILY LIMIT ALERT ================= */}
@@ -104,7 +131,7 @@ export default function ValidateCode() {
         <div className="bg-red-100 border border-red-400 text-red-700 p-3 rounded mb-6 font-semibold">
           <AlertTriangle className="inline mr-2" size={18} />
           You have reached your daily Code Validation limit (
-          {limitData?.code_used}/{limitData?.code_limit}).  
+          {limitData?.code_used}/{limitData?.code_limit}).
           <br />
           The validation button is disabled until tomorrow.
         </div>
@@ -117,7 +144,7 @@ export default function ValidateCode() {
           <input
             type="file"
             ref={fileRef}
-            accept=".py,.php,.java,.cs,.txt"
+            accept=".py,.php,.java,.cs"
             onChange={(e) => setFile(e.target.files[0])}
             className="border p-2 rounded-lg w-full md:w-auto"
           />
@@ -197,7 +224,7 @@ export default function ValidateCode() {
 
 
 // =========================================================
-// COMPONENT: Finding Item (Collapsible)
+// COMPONENT: Finding Item
 // =========================================================
 function FindingItem({ finding, severityColors }) {
   const [open, setOpen] = useState(false);
