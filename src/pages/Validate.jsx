@@ -16,7 +16,7 @@ function Validate() {
   const [file, setFile] = useState(null);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [dialect, setDialect] = useState("tsql");
+  const [dialect, setDialect] = useState("t-sql");
   const [showDialectTip, setShowDialectTip] = useState(false);
 
   const [limitExceeded, setLimitExceeded] = useState(false);
@@ -133,7 +133,7 @@ function Validate() {
               value={dialect}
               onChange={(e) => setDialect(e.target.value)}
             >
-              <option value="tsql">T-SQL (SQL Server)</option>
+              <option value="t-sql">T-SQL (SQL Server)</option>
               <option value="mysql">MySQL</option>
               <option value="postgres">PostgreSQL</option>
               <option value="oracle">Oracle</option>

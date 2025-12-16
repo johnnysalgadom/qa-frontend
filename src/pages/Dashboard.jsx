@@ -75,7 +75,7 @@ export default function Dashboard() {
 
   async function loadNews() {
     try {
-      const res = await API.get("/news", { headers });
+      const res = await API.get("/news/recommended", { headers });
       setNews(res.data);
     } catch (err) {
       console.error("Error loading news:", err);
@@ -430,34 +430,54 @@ export default function Dashboard() {
         </motion.div>
 
         {/* NEWS */}
+        {/* ============================================================
+              PERSONALIZED SECURITY & QA NEWS
+        ============================================================ */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="bg-white p-6 rounded-xl shadow-md flex flex-col"
         >
-          <h3 className="font-bold text-blue-700 mb-4 flex items-center gap-2">
-            <Sparkles /> IT News
+          <h3 className="font-bold text-blue-700 mb-3 flex items-center gap-2">
+            <Sparkles /> Recommended for You
           </h3>
 
-          <div className="space-y-4 flex-1 overflow-y-auto pr-1">
-            {news ? (
-              news.map((n, i) => (
-                <div
-                  key={i}
-                  className="p-3 bg-gray-50 rounded-lg shadow-sm border"
-                >
-                  <p className="text-sm font-semibold text-blue-700">
-                    <a href={n.url} target="_blank" rel="noreferrer">
-                      {n.title}
+          {news ? (
+            <>
+              {/* ARTICLES */}
+              <div className="space-y-3 flex-1 overflow-y-auto pr-1">
+                {news?.length > 0 ? (
+                  news.map((a, i) => (
+                    <a
+                      key={i}
+                      href={a.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block p-3 bg-gray-50 rounded-lg border hover:bg-blue-50 transition"
+                    >
+                      <p className="text-sm font-semibold text-blue-700">
+                        {a.title}
+                      </p>
+                      <p className="text-xs text-gray-500 mt-1">
+                       {a.source} - {a.published_at}
+                      </p>
                     </a>
+                  ))
+                ) : (
+                  <p className="text-sm text-gray-500">
+                    No recommendations yet. Run more validations to get insights.
                   </p>
-                  <p className="text-xs mt-1 text-gray-600">{n.summary}</p>
-                </div>
-              ))
-            ) : (
-              <p className="text-gray-500 text-sm">Loading news...</p>
-            )}
-          </div>
+                )}
+              </div>
+
+              <p className="text-xs text-gray-400 mt-4 italic">
+                💡 Tips generated from your latest Code & SQL analysis to help you
+                improve security, performance, and quality.
+              </p>
+            </>
+          ) : (
+            <p className="text-gray-500 text-sm">Loading recommendations...</p>
+          )}
         </motion.div>
 
       </div>

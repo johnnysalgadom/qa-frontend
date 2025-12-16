@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import logoSouthtech from "../../assets/images/southtech_logo.png";
 import {
   ShieldCheck,
   Code2,
@@ -22,7 +23,7 @@ export default function Home() {
         {/* Branding */}
         <div className="absolute top-6 left-6 flex items-center gap-4">
           <img
-            src="/assets/images/southtech_logo.png"
+            src={logoSouthtech}
             alt="SouthTech Software Solutions"
             className="h-14 opacity-90"
           />

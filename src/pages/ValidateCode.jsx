@@ -229,20 +229,36 @@ export default function ValidateCode() {
 function FindingItem({ finding, severityColors }) {
   const [open, setOpen] = useState(false);
 
+  const location = finding.location || {};
+  const locationLabel =
+    location.type === "function"
+      ? `Function: ${location.name}`
+      : location.type === "class"
+      ? `Class: ${location.name}`
+      : "Global scope";
+
   return (
     <div className="border rounded-lg p-4 bg-gray-50">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
-          <span
-            className={`px-3 py-1 text-xs rounded-full font-semibold ${severityColors[finding.severity]}`}
-          >
-            {finding.severity.toUpperCase()}
-          </span>
+        <div className="flex flex-col gap-1">
+          <div>
+            <span
+              className={`px-3 py-1 text-xs rounded-full font-semibold ${severityColors[finding.severity]}`}
+            >
+              {finding.severity.toUpperCase()}
+            </span>
 
-          <span className="ml-3 font-semibold text-gray-800">
-            {finding.description}
-          </span>
+            <span className="ml-3 font-semibold text-gray-800">
+              {finding.description}
+            </span>
+          </div>
+
+          {/* 📍 LOCATION SUMMARY */}
+          <div className="text-xs text-gray-600 ml-1">
+            📍 {locationLabel}
+            {finding.line && <> · Line {finding.line}</>}
+          </div>
         </div>
 
         <button onClick={() => setOpen(!open)} className="text-blue-700">
@@ -265,22 +281,34 @@ function FindingItem({ finding, severityColors }) {
             <b>Category:</b> {finding.category}
           </p>
 
-          {finding.line && (
-            <p>
-              <b>Line:</b> {finding.line}
-            </p>
-          )}
-
           {finding.rule_id && (
             <p>
               <b>Rule ID:</b> {finding.rule_id}
             </p>
           )}
 
-          {finding.recommendation && (
-            <p className="bg-white p-2 border rounded text-gray-800">
-              <b>Recommendation:</b> {finding.recommendation}
+          {/* 🧠 LOCATION DETAILS */}
+          {location?.type && (
+            <p>
+              <b>Location:</b>{" "}
+              {location.type === "function" && "Function"}
+              {location.type === "class" && "Class"}
+              {location.type === "module" && "Global scope"}
+              {location.name && ` → ${location.name}`}
             </p>
+          )}
+
+          {/* 🧩 CODE SNIPPET */}
+          {location?.snippet && (
+            <div className="bg-gray-900 text-gray-100 text-xs rounded p-2 font-mono overflow-x-auto">
+              {location.snippet}
+            </div>
+          )}
+
+          {finding.recommendation && (
+            <div className="bg-white p-2 border rounded text-gray-800">
+              <b>Recommendation:</b> {finding.recommendation}
+            </div>
           )}
         </div>
       )}
