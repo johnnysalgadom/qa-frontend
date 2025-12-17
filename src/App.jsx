@@ -29,7 +29,6 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/unauthorized" element={<Unauthorized />} />
 
         {/* Layout principal, rutas protegidas */}
         <Route element={<DashboardLayout />}>
@@ -43,6 +42,8 @@ function App() {
 
           <Route path="/admin/*" element={<ProtectedRoute> <AdminRoutes />  </ProtectedRoute> } />
           <Route path="/reports/*" element={<ProtectedRoute> <ReportRoutes />  </ProtectedRoute> } />
+
+          <Route path="/unauthorized" element={<ProtectedRoute> <Unauthorized /> </ProtectedRoute> } />
         </Route>
       </Routes>
     </BrowserRouter>

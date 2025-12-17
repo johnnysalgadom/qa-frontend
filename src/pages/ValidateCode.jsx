@@ -22,7 +22,7 @@ export default function ValidateCode() {
   const fileRef = useRef(null);
 
   const allowedExtensions = [".py", ".php", ".java", ".cs"];
-  
+
   const severityColors = {
     info: "bg-gray-200 text-gray-700",
     low: "bg-blue-200 text-blue-700",
@@ -32,7 +32,7 @@ export default function ValidateCode() {
   };
 
   // ============================================================
-  // LOAD DAILY LIMIT
+  // DAILY LIMIT
   // ============================================================
   async function checkCodeLimit() {
     try {
@@ -42,7 +42,6 @@ export default function ValidateCode() {
 
       setLimitExceeded(res.data.limit_exceeded);
       setLimitData(res.data);
-
     } catch (err) {
       console.error("Error checking code limit:", err);
     }
@@ -53,13 +52,12 @@ export default function ValidateCode() {
   }, []);
 
   // ============================================================
-  // VALIDATE FILE EXTENSION
+  // FILE EXTENSION VALIDATION
   // ============================================================
   function validateExtension(file) {
     if (!file) return false;
-
     const name = file.name.toLowerCase();
-    return allowedExtensions.some(ext => name.endsWith(ext));
+    return allowedExtensions.some((ext) => name.endsWith(ext));
   }
 
   // ============================================================
@@ -93,10 +91,7 @@ export default function ValidateCode() {
       });
 
       setResult(res.data.analysis);
-
-      // Re-check limit after analyzing
       await checkCodeLimit();
-
     } catch (err) {
       console.error(err);
       alert("Error analyzing code.");
@@ -121,26 +116,24 @@ export default function ValidateCode() {
         Upload a file to analyze performance, security (OWASP), and code quality.
       </p>
 
-      {/* Allowed extensions message */}
       <p className="text-sm text-blue-700 font-semibold mb-6">
-        Allowed file types: <span className="text-blue-900">.py, .php, .java, .cs</span>
+        Allowed file types:{" "}
+        <span className="text-blue-900">.py, .php, .java, .cs</span>
       </p>
 
-      {/* ================= DAILY LIMIT ALERT ================= */}
+      {/* LIMIT ALERT */}
       {limitExceeded && (
         <div className="bg-red-100 border border-red-400 text-red-700 p-3 rounded mb-6 font-semibold">
           <AlertTriangle className="inline mr-2" size={18} />
           You have reached your daily Code Validation limit (
-          {limitData?.code_used}/{limitData?.code_limit}).
-          <br />
+          {limitData?.code_used}/{limitData?.code_limit}).<br />
           The validation button is disabled until tomorrow.
         </div>
       )}
 
-      {/* Upload section */}
+      {/* UPLOAD */}
       <div className="bg-white p-6 rounded-xl shadow border mb-8">
         <div className="flex flex-col md:flex-row gap-4 items-center">
-
           <input
             type="file"
             ref={fileRef}
@@ -163,14 +156,12 @@ export default function ValidateCode() {
         </div>
       </div>
 
-      {/* Result section */}
+      {/* RESULTS */}
       {result && (
         <div className="bg-white p-6 rounded-xl shadow border">
-
-          {/* ================= SCORE BAR ================= */}
+          {/* SCORE */}
           <div className="mb-6">
             <h3 className="text-xl font-bold text-gray-700 mb-2">Score</h3>
-
             <div className="w-full bg-gray-200 rounded-lg h-6 overflow-hidden">
               <div
                 className={`h-full ${
@@ -183,15 +174,14 @@ export default function ValidateCode() {
                     : "bg-red-600"
                 }`}
                 style={{ width: `${result.score}%` }}
-              ></div>
+              />
             </div>
-
             <p className="mt-2 text-gray-700 font-semibold">
               {result.score} / 100 — {result.summary}
             </p>
           </div>
 
-          {/* ================= FILTERS ================= */}
+          {/* FILTER */}
           <div className="mb-4 flex items-center gap-3">
             <Filter size={20} className="text-blue-700" />
             <select
@@ -206,14 +196,20 @@ export default function ValidateCode() {
             </select>
           </div>
 
-          {/* ================= FINDINGS LIST ================= */}
+          {/* FINDINGS */}
           <div className="space-y-4">
             {filteredFindings.length === 0 && (
-              <p className="text-gray-500">No issues for the selected category.</p>
+              <p className="text-gray-500">
+                No issues for the selected category.
+              </p>
             )}
 
             {filteredFindings.map((f, idx) => (
-              <FindingItem key={idx} finding={f} severityColors={severityColors} />
+              <FindingItem
+                key={idx}
+                finding={f}
+                severityColors={severityColors}
+              />
             ))}
           </div>
         </div>
@@ -222,9 +218,8 @@ export default function ValidateCode() {
   );
 }
 
-
 // =========================================================
-// COMPONENT: Finding Item
+// FINDING ITEM
 // =========================================================
 function FindingItem({ finding, severityColors }) {
   const [open, setOpen] = useState(false);
@@ -239,7 +234,7 @@ function FindingItem({ finding, severityColors }) {
 
   return (
     <div className="border rounded-lg p-4 bg-gray-50">
-      {/* Header */}
+      {/* HEADER */}
       <div className="flex items-center justify-between">
         <div className="flex flex-col gap-1">
           <div>
@@ -254,7 +249,6 @@ function FindingItem({ finding, severityColors }) {
             </span>
           </div>
 
-          {/* 📍 LOCATION SUMMARY */}
           <div className="text-xs text-gray-600 ml-1">
             📍 {locationLabel}
             {finding.line && <> · Line {finding.line}</>}
@@ -266,10 +260,9 @@ function FindingItem({ finding, severityColors }) {
         </button>
       </div>
 
-      {/* Collapsible content */}
+      {/* DETAILS */}
       {open && (
-        <div className="mt-3 space-y-2 text-sm text-gray-700">
-
+        <div className="mt-3 space-y-3 text-sm text-gray-700">
           {finding.owasp && (
             <div className="flex items-center gap-2 text-red-700 font-semibold">
               <AlertTriangle size={16} />
@@ -287,22 +280,10 @@ function FindingItem({ finding, severityColors }) {
             </p>
           )}
 
-          {/* 🧠 LOCATION DETAILS */}
-          {location?.type && (
-            <p>
-              <b>Location:</b>{" "}
-              {location.type === "function" && "Function"}
-              {location.type === "class" && "Class"}
-              {location.type === "module" && "Global scope"}
-              {location.name && ` → ${location.name}`}
-            </p>
-          )}
-
-          {/* 🧩 CODE SNIPPET */}
           {location?.snippet && (
-            <div className="bg-gray-900 text-gray-100 text-xs rounded p-2 font-mono overflow-x-auto">
-              {location.snippet}
-            </div>
+            <pre className="bg-gray-900 text-gray-100 text-xs rounded p-2 font-mono overflow-x-auto">
+{location.snippet}
+            </pre>
           )}
 
           {finding.recommendation && (

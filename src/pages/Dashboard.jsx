@@ -17,10 +17,8 @@ import {
 
 import { motion } from "framer-motion";
 import {
-  Send,
   Sparkles,
   TrendingUp,
-  MessageSquare,
 } from "lucide-react";
 
 export default function Dashboard() {
@@ -33,89 +31,56 @@ export default function Dashboard() {
   const [news, setNews] = useState(null);
   const [freeStatus, setFreeStatus] = useState(null);
 
-  // NEW STATES FOR CODE ANALYTICS
+  // CODE ANALYTICS
   const [codePerf, setCodePerf] = useState(null);
   const [codeLangs, setCodeLangs] = useState(null);
   const [codeToday, setCodeToday] = useState(null);
 
-  const [chatInput, setChatInput] = useState("");
-  const [chatMessages, setChatMessages] = useState([]);
+  // NLP FINDING
+  const [nlpFinding, setNlpFinding] = useState(null);
+  const [nlpLoading, setNlpLoading] = useState(false);
 
   const COLORS = ["#2563eb", "#16a34a", "#f97316", "#7c3aed", "#dc2626"];
 
   // ============================================================
-  // LOAD SQL METRICS
+  // LOADERS
   // ============================================================
   async function loadPerformance() {
-    try {
-      const res = await API.get("/metrics/performance/month", { headers });
-      setPerformance(res.data);
-    } catch (err) {
-      console.error("Error loading performance:", err);
-    }
+    const res = await API.get("/metrics/performance/month", { headers });
+    setPerformance(res.data);
   }
 
   async function loadDialects() {
-    try {
-      const res = await API.get("/metrics/sql-by-dialect", { headers });
-      setDialects(res.data);
-    } catch (err) {
-      console.error("Error loading dialects:", err);
-    }
+    const res = await API.get("/metrics/sql-by-dialect", { headers });
+    setDialects(res.data);
   }
 
   async function loadUsage() {
-    try {
-      const res = await API.get("/metrics/usage-vs-plan", { headers });
-      setUsage(res.data);
-    } catch (err) {
-      console.error("Error loading usage:", err);
-    }
+    const res = await API.get("/metrics/usage-vs-plan", { headers });
+    setUsage(res.data);
   }
 
   async function loadNews() {
-    try {
-      const res = await API.get("/news/recommended", { headers });
-      setNews(res.data);
-    } catch (err) {
-      console.error("Error loading news:", err);
-    }
+    const res = await API.get("/news/recommended", { headers });
+    setNews(res.data);
   }
 
   async function loadFreeStatus() {
-    try {
-      const res = await API.get("/users/status/free-plan", { headers });
-      setFreeStatus(res.data);
-    } catch (err) {
-      console.error("Error loading free-plan-status:", err);
-    }
+    const res = await API.get("/users/status/free-plan", { headers });
+    setFreeStatus(res.data);
   }
 
-  // ============================================================
-  // LOAD CODE METRICS (NEW)
-  // ============================================================
   async function loadCodeMetrics() {
-    try {
-      const res = await API.get("/metrics/code-validation", { headers });
-      setCodePerf(res.data.monthly_scores);
-      setCodeLangs(res.data.languages);
-    } catch (err) {
-      console.error("Error loading code metrics:", err);
-    }
+    const res = await API.get("/metrics/code-validation", { headers });
+    setCodePerf(res.data.monthly_scores);
+    setCodeLangs(res.data.languages);
   }
 
   async function loadCodeToday() {
-    try {
-      const res = await API.get("/metrics/code-today", { headers });
-      setCodeToday(res.data);
-    } catch (err) {
-      console.error("Error loading code-today:", err);
-    }
+    const res = await API.get("/metrics/code-today", { headers });
+    setCodeToday(res.data);
   }
 
-  // ============================================================
-  // RUN EVERYTHING IN PARALLEL
-  // ============================================================
   useEffect(() => {
     loadPerformance();
     loadDialects();
@@ -127,24 +92,17 @@ export default function Dashboard() {
   }, []);
 
   // ============================================================
-  // AI CHAT
+  // NLP EXPLAIN FINDING
   // ============================================================
-  async function sendChat() {
-    if (!chatInput.trim()) return;
-
-    const userMsg = { from: "user", text: chatInput };
-    setChatMessages((prev) => [...prev, userMsg]);
-    setChatInput("");
-
+  async function explainFinding() {
     try {
-      const res = await API.post("/ai/chat", { question: userMsg.text });
-      const botMsg = { from: "bot", text: res.data.answer };
-      setChatMessages((prev) => [...prev, botMsg]);
-    } catch {
-      setChatMessages((prev) => [
-        ...prev,
-        { from: "bot", text: "⚠ Error: No response could be obtained." },
-      ]);
+      setNlpLoading(true);
+      const res = await API.post("/nlp/explain-last-finding", {}, { headers });
+      setNlpFinding(res.data);
+    } catch (err) {
+      console.error("NLP explain error:", err);
+    } finally {
+      setNlpLoading(false);
     }
   }
 
@@ -160,328 +118,200 @@ export default function Dashboard() {
         Dashboard Overview
       </motion.h2>
 
-      {/* FREE TRIAL NOTICE */}
+      {/* FREE TRIAL */}
       {freeStatus && freeStatus.free_days > 0 && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 rounded-md"
-        >
+        <div className="bg-yellow-100 border-l-4 border-yellow-500 p-4 rounded">
           <p className="text-sm font-semibold">
-            Free trial: {freeStatus.days_used} / {freeStatus.free_days} days used
+            Free trial: {freeStatus.days_used} / {freeStatus.free_days} days
           </p>
-
-          {freeStatus.free_expired && (
-            <p className="text-sm text-red-600 font-bold">
-              Your free trial has expired.
-              <a href="/Upgrade">&nbsp;Activate your plan to continue full access.</a>
-            </p>
-          )}
-        </motion.div>
+        </div>
       )}
 
-      {/* ============================================================
-            CARDS — SQL + CODE DAILY USAGE
-      ============================================================ */}
+      {/* USAGE CARDS */}
       <div className="grid md:grid-cols-3 gap-6">
-        {/* SQL Validations Today */}
         {usage && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-white rounded-xl p-6 shadow-md border"
-          >
+          <div className="bg-white p-6 rounded-xl shadow border">
             <p className="text-sm text-gray-500">SQL Validations Today</p>
             <h3 className="text-3xl font-bold text-blue-700">
               {usage.sql_used}/{usage.sql_limit}
             </h3>
-            <p className="text-sm text-gray-500">
-              {usage.percent_sql.toFixed(1)}% used
-            </p>
-          </motion.div>
+          </div>
         )}
 
-        {/* CODE Validations Today */}
         {codeToday && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-white rounded-xl p-6 shadow-md border"
-          >
+          <div className="bg-white p-6 rounded-xl shadow border">
             <p className="text-sm text-gray-500">Code Validations Today</p>
             <h3 className="text-3xl font-bold text-green-700">
               {codeToday.code_used}/{codeToday.code_limit}
             </h3>
-            <p className="text-sm text-gray-500">
-              {codeToday.percent_used.toFixed(1)}% used
-            </p>
-          </motion.div>
+          </div>
         )}
 
-        {/* PLAN STATUS SUM */}
         {usage && codeToday && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-white rounded-xl p-6 shadow-md border"
-          >
-            <p className="text-sm text-gray-500">Plan Status</p>
+          <div className="bg-white p-6 rounded-xl shadow border">
+            <p className="text-sm text-gray-500">Plan Usage</p>
             <h3 className="text-3xl font-bold text-purple-700">
               {usage.sql_used + codeToday.code_used}/
               {usage.sql_limit + codeToday.code_limit}
             </h3>
-            <p className="text-sm text-gray-500">
-              {(
-                ((usage.sql_used + codeToday.code_used) /
-                  (usage.sql_limit + codeToday.code_limit)) *
-                100
-              ).toFixed(1)}
-              % used
-            </p>
-          </motion.div>
+          </div>
         )}
       </div>
 
-      {/* ============================================================
-            SQL CHARTS
-      ============================================================ */}
+      {/* SQL CHARTS */}
       <div className="grid md:grid-cols-2 gap-10">
-        {/* SQL PERFORMANCE */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-white p-6 rounded-xl shadow-md"
-        >
-          <h3 className="font-bold text-blue-700 mb-4 flex items-center gap-2">
-            <TrendingUp /> Performance (Monthly Avg)
+        <div className="bg-white p-6 rounded-xl shadow-md">
+          <h3 className="font-bold text-blue-700 mb-4 flex gap-2">
+            <TrendingUp /> SQL Performance
           </h3>
 
-          {performance ? (
+          {performance && (
             <ResponsiveContainer width="100%" height={250}>
               <LineChart data={performance}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="month" />
                 <YAxis domain={[0, 100]} />
                 <Tooltip />
-                <Line type="monotone" dataKey="avg_score" stroke="#2563eb" strokeWidth={3} />
+                <Line dataKey="avg_score" stroke="#2563eb" strokeWidth={3} />
               </LineChart>
             </ResponsiveContainer>
-          ) : (
-            <p className="text-gray-500">Loading performance...</p>
           )}
-        </motion.div>
+        </div>
 
-        {/* SQL VALIDATIONS BY DIALECT */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-white p-6 rounded-xl shadow-md"
-        >
-          <h3 className="font-bold text-blue-700 mb-4 flex items-center gap-2">
-            <Sparkles /> SQL Validations by Dialect
+        <div className="bg-white p-6 rounded-xl shadow-md">
+          <h3 className="font-bold text-blue-700 mb-4 flex gap-2">
+            <Sparkles /> SQL by Dialect
           </h3>
 
-          {dialects ? (
+          {dialects && (
             <ResponsiveContainer width="100%" height={250}>
               <PieChart>
-                <Pie
-                  data={dialects}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  outerRadius={100}
-                  dataKey="count"
-                  nameKey="dialect"
-                >
-                  {dialects.map((entry, idx) => (
-                    <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
+                <Pie data={dialects} dataKey="count" nameKey="dialect" outerRadius={100}>
+                  {dialects.map((_, i) => (
+                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
                   ))}
                 </Pie>
                 <Tooltip />
               </PieChart>
             </ResponsiveContainer>
-          ) : (
-            <p className="text-gray-500">Loading dialects...</p>
           )}
-        </motion.div>
+        </div>
       </div>
 
-      {/* ============================================================
-            CODE ANALYTICS (NEW SECTION)
-      ============================================================ */}
-      <div className="mt-12">
+      {/* CODE ANALYTICS */}
+      <div>
         <h2 className="text-2xl font-bold text-green-700 mb-4">
           Code Analysis Overview
         </h2>
 
         <div className="grid md:grid-cols-2 gap-10">
-          
-          {/* CODE PERFORMANCE CHART */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-white p-6 rounded-xl shadow-md"
-          >
+          <div className="bg-white p-6 rounded-xl shadow-md">
             <h3 className="font-bold text-green-700 mb-4">
-              Code Performance (Monthly Avg)
+              Code Performance
             </h3>
 
-            {codePerf ? (
+            {codePerf && (
               <ResponsiveContainer width="100%" height={250}>
                 <LineChart data={codePerf}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" />
                   <YAxis domain={[0, 100]} />
                   <Tooltip />
-                  <Line
-                    type="monotone"
-                    dataKey="avg_score"
-                    stroke="#16a34a"
-                    strokeWidth={3}
-                  />
+                  <Line dataKey="avg_score" stroke="#16a34a" strokeWidth={3} />
                 </LineChart>
               </ResponsiveContainer>
-            ) : (
-              <p className="text-gray-500">Loading code performance...</p>
             )}
-          </motion.div>
+          </div>
 
-          {/* CODE VALIDATIONS BY LANGUAGE */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-white p-6 rounded-xl shadow-md"
-          >
+          <div className="bg-white p-6 rounded-xl shadow-md">
             <h3 className="font-bold text-green-700 mb-4">
-              Code Validations by Language
+              Code by Language
             </h3>
 
-            {codeLangs ? (
+            {codeLangs && (
               <ResponsiveContainer width="100%" height={250}>
                 <PieChart>
-                  <Pie
-                    data={codeLangs}
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={100}
-                    dataKey="count"
-                    nameKey="language"
-                  >
-                    {codeLangs.map((entry, idx) => (
-                      <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
+                  <Pie data={codeLangs} dataKey="count" nameKey="language" outerRadius={100}>
+                    {codeLangs.map((_, i) => (
+                      <Cell key={i} fill={COLORS[i % COLORS.length]} />
                     ))}
                   </Pie>
                   <Tooltip />
                 </PieChart>
               </ResponsiveContainer>
-            ) : (
-              <p className="text-gray-500">Loading languages...</p>
             )}
-          </motion.div>
-
+          </div>
         </div>
       </div>
 
-      {/* ============================================================
-            AI CHAT + NEWS
-      ============================================================ */}
+      {/* NLP + NEWS */}
       <div className="grid md:grid-cols-2 gap-6">
-        
-        {/* AI CHAT */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-white p-6 rounded-xl shadow-md flex flex-col"
-        >
-          <h3 className="font-bold text-blue-700 mb-4 flex items-center gap-2">
-            <MessageSquare /> IT AI Assistant
+
+        {/* NLP EXPLAIN */}
+        <div className="bg-white p-6 rounded-xl shadow-md">
+          <h3 className="font-bold text-blue-700 mb-3 flex gap-2">
+            <Sparkles /> AI Explanation of Findings
           </h3>
 
-          <div className="flex-1 border rounded-lg p-3 overflow-y-auto h-64 bg-gray-50 space-y-3">
-            {chatMessages.map((m, i) => (
-              <div
-                key={i}
-                className={`p-2 rounded-lg max-w-[85%] ${
-                  m.from === "user"
-                    ? "ml-auto bg-blue-600 text-white"
-                    : "bg-gray-200 text-gray-900"
-                }`}
-              >
-                {m.text}
-              </div>
-            ))}
-          </div>
+          <button
+            onClick={explainFinding}
+            className="bg-blue-700 text-white px-4 py-2 rounded hover:bg-blue-800"
+          >
+            {nlpLoading ? "Analyzing..." : "Explain latest finding"}
+          </button>
 
-          <div className="mt-4 flex gap-2">
-            <input
-              className="flex-1 border rounded-lg p-2"
-              placeholder="Ask something about SQL, QA, OWASP..."
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-            />
-            <button
-              onClick={sendChat}
-              className="bg-blue-700 text-white px-4 rounded-lg hover:bg-blue-800 flex items-center gap-2"
-            >
-              <Send size={16} />
-              Send
-            </button>
-          </div>
-        </motion.div>
+          {nlpFinding && (
+            <div className="mt-4 space-y-3 text-sm">
+              <div className="bg-gray-50 p-3 border rounded">
+                <b>Finding:</b> {nlpFinding.description}
+              </div>
+              <div className="bg-blue-50 p-3 border rounded">
+                <b>Explanation:</b>
+                <p className="mt-1 whitespace-pre-line">
+                  {nlpFinding.explanation}
+                </p>
+              </div>
+              {nlpFinding.recommendation && (
+                <div className="bg-green-50 p-3 border rounded">
+                  <b>Recommendation:</b> {nlpFinding.recommendation}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* NEWS */}
-        {/* ============================================================
-              PERSONALIZED SECURITY & QA NEWS
-        ============================================================ */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-white p-6 rounded-xl shadow-md flex flex-col"
-        >
-          <h3 className="font-bold text-blue-700 mb-3 flex items-center gap-2">
+        <div className="bg-white p-6 rounded-xl shadow-md">
+          <h3 className="font-bold text-blue-700 mb-3 flex gap-2">
             <Sparkles /> Recommended for You
           </h3>
 
-          {news ? (
-            <>
-              {/* ARTICLES */}
-              <div className="space-y-3 flex-1 overflow-y-auto pr-1">
-                {news?.length > 0 ? (
-                  news.map((a, i) => (
-                    <a
-                      key={i}
-                      href={a.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="block p-3 bg-gray-50 rounded-lg border hover:bg-blue-50 transition"
-                    >
-                      <p className="text-sm font-semibold text-blue-700">
-                        {a.title}
-                      </p>
-                      <p className="text-xs text-gray-500 mt-1">
-                       {a.source} - {a.published_at}
-                      </p>
-                    </a>
-                  ))
-                ) : (
-                  <p className="text-sm text-gray-500">
-                    No recommendations yet. Run more validations to get insights.
+          <div className="space-y-3 max-h-[320px] overflow-y-auto">
+            {news?.length > 0 ? (
+              news.map((n, i) => (
+                <a
+                  key={i}
+                  href={n.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block p-3 bg-gray-50 border rounded hover:bg-blue-50"
+                >
+                  <p className="font-semibold text-blue-700 text-sm">
+                    {n.title}
                   </p>
-                )}
-              </div>
-
-              <p className="text-xs text-gray-400 mt-4 italic">
-                💡 Tips generated from your latest Code & SQL analysis to help you
-                improve security, performance, and quality.
+                  <p className="text-xs text-gray-500">
+                    {n.source} · {n.published_at}
+                  </p>
+                </a>
+              ))
+            ) : (
+              <p className="text-sm text-gray-500">
+                No recommendations yet.
               </p>
-            </>
-          ) : (
-            <p className="text-gray-500 text-sm">Loading recommendations...</p>
-          )}
-        </motion.div>
-
+            )}
+          </div>
+        </div>
       </div>
-
     </div>
   );
 }
