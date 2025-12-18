@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import API from "../services/api";
 import { Mail, Loader2, CheckCircle, AlertCircle } from "lucide-react";
+import logoMetis from "../../assets/images/metis_logo_250.png";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -20,7 +21,6 @@ export default function ForgotPassword() {
       return;
     }
 
-    // Validación sencilla de email
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailPattern.test(email.trim())) {
       setErrorMsg("Please enter a valid email address.");
@@ -29,16 +29,15 @@ export default function ForgotPassword() {
 
     try {
       setSending(true);
-
-      // El endpoint espera el email como query param (según lo que definimos en FastAPI)
-      await API.post(`/auth/forgot-password?email=${encodeURIComponent(email.trim())}`);
+      await API.post(
+        `/auth/forgot-password?email=${encodeURIComponent(email.trim())}`
+      );
 
       setSuccessMsg(
         "If this email exists in our system, a reset link has been sent. Please check your inbox."
       );
     } catch (err) {
       console.error(err);
-      // Por seguridad no damos detalle de si existe o no
       setSuccessMsg(
         "If this email exists in our system, a reset link has been sent. Please check your inbox."
       );
@@ -49,10 +48,24 @@ export default function ForgotPassword() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100 px-4">
+
       <div className="w-full max-w-md bg-white rounded-xl shadow-lg p-6 space-y-4">
+
+        {/* LOGO → HOME */}
+        <div className="text-center mb-2">
+          <Link to="/">
+            <img
+              src={logoMetis}
+              alt="Metis Home"
+              className="mx-auto h-16 cursor-pointer hover:opacity-90 transition"
+            />
+          </Link>
+        </div>
+
         <h1 className="text-2xl font-bold text-center text-blue-800">
           Forgot your password?
         </h1>
+
         <p className="text-gray-600 text-sm text-center">
           Enter your registered email address and we will send you a link to reset your password.
         </p>
@@ -120,8 +133,8 @@ export default function ForgotPassword() {
         <div className="text-[11px] text-gray-400 text-center mt-2">
           You will receive an email with a secure link that will be valid for a limited time.
         </div>
+
       </div>
     </div>
   );
 }
-

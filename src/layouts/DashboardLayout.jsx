@@ -4,6 +4,7 @@ import { Outlet, Link, useNavigate, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import logoMetis from "../../assets/images/metis_logo_250.png";
 import { useMenu } from "../hooks/useMenu";
+import API from "../services/api";
 
 function getIcon(name) {
   if (!name) return <Icons.Square className="w-4 h-4" />;
@@ -24,9 +25,15 @@ export default function DashboardLayout() {
 
   if (!token) return <Navigate to="/login" replace />;
 
-  const handleLogout = () => {
-    logout();
-    navigate("/");
+  const handleLogout = async () => {
+    try {
+      await API.post("/auth/logout");
+    } catch (e) {
+      console.warn("Backend logout failed (continuing):", e);
+    } finally {
+      logout(); // limpia contexto + axios
+      navigate("/", { replace: true });
+    }
   };
 
   function renderMenuTree(nodes, level = 0) {

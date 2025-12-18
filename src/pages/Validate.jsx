@@ -22,6 +22,12 @@ function Validate() {
   const [limitExceeded, setLimitExceeded] = useState(false);
   const [limitMessage, setLimitMessage] = useState("");
 
+  // NLP per finding
+  const [nlpLoadingId, setNlpLoadingId] = useState(null);
+  const [nlpResultById, setNlpResultById] = useState({});
+  const [nlpErrorById, setNlpErrorById] = useState({});
+  const [nlpVisibleById, setNlpVisibleById] = useState({});
+
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
@@ -51,6 +57,9 @@ function Validate() {
   const handleFileChange = (e) => {
     setFile(e.target.files[0]);
     setResult(null);
+    setNlpResultById({});
+    setNlpErrorById({});
+    setNlpVisibleById({});
   };
 
   // ==========================================================
@@ -111,6 +120,52 @@ function Validate() {
   };
 
   // ==========================================================
+  // NLP EXPLANATION (toggle + cache)
+  // ==========================================================
+  const handleExplainFinding = async (findingId) => {
+    // If already loaded => toggle visibility only (no backend call)
+    if (nlpResultById[findingId]) {
+      setNlpVisibleById((prev) => ({
+        ...prev,
+        [findingId]: !prev[findingId],
+      }));
+      return;
+    }
+
+    setNlpLoadingId(findingId);
+    setNlpVisibleById((prev) => ({ ...prev, [findingId]: true }));
+
+    try {
+      const res = await API.post("/nlp/explain-finding", {
+        finding_id: findingId,
+      });
+
+      setNlpResultById((prev) => ({
+        ...prev,
+        [findingId]: res.data.explanation,
+      }));
+    } catch (err) {
+      console.error(err);
+      setNlpErrorById((prev) => ({
+        ...prev,
+        [findingId]: "Unable to generate AI explanation.",
+      }));
+    } finally {
+      setNlpLoadingId(null);
+    }
+  };
+
+  // ==========================================================
+  // ICON COLOR: blue (not loaded), green (loaded+visible), gray (loaded+hidden)
+  // ==========================================================
+  const getNlpIconClass = (findingId) => {
+    if (nlpLoadingId === findingId) return "text-blue-400";
+    if (!nlpResultById[findingId]) return "text-blue-600 hover:text-blue-800";
+    if (nlpVisibleById[findingId]) return "text-green-600 hover:text-green-800";
+    return "text-gray-400 hover:text-gray-600";
+  };
+
+  // ==========================================================
   // RENDER
   // ==========================================================
   return (
@@ -123,7 +178,6 @@ function Validate() {
       <div className="bg-white p-6 rounded-xl shadow-md">
         {/* ===================== TOP BAR ===================== */}
         <div className="flex items-center gap-4 mb-6 flex-wrap">
-
           {/* DIALECT SELECTOR */}
           <div className="relative">
             <label className="font-medium text-gray-700 mr-2">Dialect:</label>
@@ -168,10 +222,10 @@ function Validate() {
             className="border rounded-lg p-2"
           />
 
-          {/* VALIDATE BUTTON OR LIMIT MESSAGE */}
+          {/* VALIDATE BUTTON */}
           {limitExceeded ? (
             <div className="text-red-600 font-semibold text-sm">
-              ❌ {limitMessage || "Daily SQL validation limit reached"}
+              ❌ {limitMessage}
             </div>
           ) : (
             <button
@@ -237,8 +291,14 @@ function Validate() {
 
             {/* VISUAL PERFORMANCE */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-14">
-              <SqlPerformanceHeatmap onlyGauge analyzer={result.performance_analyzer} />
-              <SqlPerformanceHeatmap onlyHeatmap analyzer={result.performance_analyzer} />
+              <SqlPerformanceHeatmap
+                onlyGauge
+                analyzer={result.performance_analyzer}
+              />
+              <SqlPerformanceHeatmap
+                onlyHeatmap
+                analyzer={result.performance_analyzer}
+              />
             </div>
 
             {/* FINDINGS */}
@@ -248,17 +308,58 @@ function Validate() {
                   <AlertCircle className="text-red-600" /> Standards Findings
                 </h4>
 
-                <ul className="list-disc list-inside text-sm text-gray-700 bg-white p-3 rounded-md border max-h-[350px] overflow-y-auto">
-                  {result.findings.map((f, idx) => (
-                    <li key={idx} className="text-red-700">
-                      {f.description}
+                <ul className="space-y-3 text-sm bg-white p-3 rounded-md border max-h-[350px] overflow-y-auto">
+                  {result.findings.map((f) => (
+                    <li key={f.id} className="border rounded-lg p-3 bg-gray-50">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-red-700">{f.description}</p>
+                          <p className="text-xs text-gray-500 mt-1">
+                            Rule: <span className="font-mono">{f.rule_id}</span>{" "}
+                            · Severity:{" "}
+                            <span className="font-semibold uppercase">
+                              {f.severity}
+                            </span>
+                          </p>
+                        </div>
+
+                        <span
+                          title="Explain this finding using AI (why it happens and how to fix it)"
+                          className="cursor-pointer mt-1"
+                          onClick={() => handleExplainFinding(f.id)}
+                        >
+                          <HelpCircle size={18} className={getNlpIconClass(f.id)} />
+                        </span>
+                      </div>
+
+                      {nlpLoadingId === f.id && (
+                        <div className="mt-3 flex items-center gap-2 text-xs text-gray-600">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Generating AI explanation...
+                        </div>
+                      )}
+
+                      {nlpResultById[f.id] && nlpVisibleById[f.id] && (
+                        <div className="mt-3 bg-purple-50 border border-purple-200 p-3 rounded-md text-xs text-gray-700 whitespace-pre-line">
+                          <strong className="block mb-1 text-purple-700">
+                            AI Explanation
+                          </strong>
+                          {nlpResultById[f.id]}
+                        </div>
+                      )}
+
+                      {nlpErrorById[f.id] && (
+                        <div className="mt-3 text-xs text-red-600 bg-red-50 border border-red-200 p-2 rounded">
+                          {nlpErrorById[f.id]}
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>
               </div>
             )}
 
-            {/* PERFORMANCE ANALYSIS */}
+            {/* PERFORMANCE ANALYSIS (SIN CAMBIOS) */}
             {result.performance_analyzer && (
               <div className="bg-white border p-4 rounded-lg mb-10">
                 <h4 className="font-semibold text-gray-800 mb-3 flex items-center gap-2">

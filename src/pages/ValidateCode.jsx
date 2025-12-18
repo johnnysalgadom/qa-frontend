@@ -7,6 +7,8 @@ import {
   ChevronDown,
   ChevronUp,
   AlertTriangle,
+  HelpCircle,
+  Loader2,
 } from "lucide-react";
 
 export default function ValidateCode() {
@@ -18,6 +20,12 @@ export default function ValidateCode() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [limitExceeded, setLimitExceeded] = useState(false);
   const [limitData, setLimitData] = useState(null);
+
+  // NLP states (igual que Validate.jsx)
+  const [nlpLoadingId, setNlpLoadingId] = useState(null);
+  const [nlpResultById, setNlpResultById] = useState({});
+  const [nlpErrorById, setNlpErrorById] = useState({});
+  const [nlpVisibleById, setNlpVisibleById] = useState({});
 
   const fileRef = useRef(null);
 
@@ -78,6 +86,9 @@ export default function ValidateCode() {
 
     setLoading(true);
     setResult(null);
+    setNlpResultById({});
+    setNlpVisibleById({});
+    setNlpErrorById({});
 
     try {
       const formData = new FormData();
@@ -101,6 +112,48 @@ export default function ValidateCode() {
     }
   };
 
+  // ============================================================
+  // NLP EXPLANATION (toggle + cache)
+  // ============================================================
+  const handleExplainFinding = async (findingId) => {
+    if (nlpResultById[findingId]) {
+      setNlpVisibleById((prev) => ({
+        ...prev,
+        [findingId]: !prev[findingId],
+      }));
+      return;
+    }
+
+    setNlpLoadingId(findingId);
+    setNlpVisibleById((prev) => ({ ...prev, [findingId]: true }));
+
+    try {
+      const res = await API.post("/nlp/explain-finding", {
+        finding_id: findingId,
+      });
+
+      setNlpResultById((prev) => ({
+        ...prev,
+        [findingId]: res.data.explanation,
+      }));
+    } catch (err) {
+      console.error(err);
+      setNlpErrorById((prev) => ({
+        ...prev,
+        [findingId]: "Unable to generate AI explanation.",
+      }));
+    } finally {
+      setNlpLoadingId(null);
+    }
+  };
+
+  const getNlpIconClass = (findingId) => {
+    if (nlpLoadingId === findingId) return "text-blue-400";
+    if (!nlpResultById[findingId]) return "text-blue-600 hover:text-blue-800";
+    if (nlpVisibleById[findingId]) return "text-green-600 hover:text-green-800";
+    return "text-gray-400 hover:text-gray-600";
+  };
+
   const filteredFindings =
     !result?.findings || selectedCategory === "all"
       ? result?.findings || []
@@ -121,13 +174,11 @@ export default function ValidateCode() {
         <span className="text-blue-900">.py, .php, .java, .cs</span>
       </p>
 
-      {/* LIMIT ALERT */}
       {limitExceeded && (
         <div className="bg-red-100 border border-red-400 text-red-700 p-3 rounded mb-6 font-semibold">
           <AlertTriangle className="inline mr-2" size={18} />
           You have reached your daily Code Validation limit (
-          {limitData?.code_used}/{limitData?.code_limit}).<br />
-          The validation button is disabled until tomorrow.
+          {limitData?.code_used}/{limitData?.code_limit}).
         </div>
       )}
 
@@ -204,11 +255,17 @@ export default function ValidateCode() {
               </p>
             )}
 
-            {filteredFindings.map((f, idx) => (
+            {filteredFindings.map((f) => (
               <FindingItem
-                key={idx}
+                key={f.id}
                 finding={f}
                 severityColors={severityColors}
+                onExplain={handleExplainFinding}
+                nlpResult={nlpResultById[f.id]}
+                nlpVisible={nlpVisibleById[f.id]}
+                nlpLoading={nlpLoadingId === f.id}
+                nlpError={nlpErrorById[f.id]}
+                iconClass={getNlpIconClass(f.id)}
               />
             ))}
           </div>
@@ -221,8 +278,17 @@ export default function ValidateCode() {
 // =========================================================
 // FINDING ITEM
 // =========================================================
-function FindingItem({ finding, severityColors }) {
-  const [open, setOpen] = useState(false);
+function FindingItem({
+  finding,
+  severityColors,
+  onExplain,
+  nlpResult,
+  nlpVisible,
+  nlpLoading,
+  nlpError,
+  iconClass,
+}) {
+  const [open, setOpen] = useState(true);
 
   const location = finding.location || {};
   const locationLabel =
@@ -255,9 +321,19 @@ function FindingItem({ finding, severityColors }) {
           </div>
         </div>
 
-        <button onClick={() => setOpen(!open)} className="text-blue-700">
-          {open ? <ChevronUp /> : <ChevronDown />}
-        </button>
+        <div className="flex items-center gap-3">
+          <span
+            title="Explain this finding using AI (why it happens and how to fix it)"
+            className="cursor-pointer"
+            onClick={() => onExplain(finding.id)}
+          >
+            <HelpCircle size={18} className={iconClass} />
+          </span>
+
+          <button onClick={() => setOpen(!open)} className="text-blue-700">
+            {open ? <ChevronUp /> : <ChevronDown />}
+          </button>
+        </div>
       </div>
 
       {/* DETAILS */}
@@ -289,6 +365,28 @@ function FindingItem({ finding, severityColors }) {
           {finding.recommendation && (
             <div className="bg-white p-2 border rounded text-gray-800">
               <b>Recommendation:</b> {finding.recommendation}
+            </div>
+          )}
+
+          {nlpLoading && (
+            <div className="flex items-center gap-2 text-xs text-gray-600">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Generating AI explanation...
+            </div>
+          )}
+
+          {nlpResult && nlpVisible && (
+            <div className="bg-purple-50 border border-purple-200 p-3 rounded-md text-xs text-gray-700 whitespace-pre-line">
+              <strong className="block mb-1 text-purple-700">
+                AI Explanation
+              </strong>
+              {nlpResult}
+            </div>
+          )}
+
+          {nlpError && (
+            <div className="text-xs text-red-600 bg-red-50 border border-red-200 p-2 rounded">
+              {nlpError}
             </div>
           )}
         </div>

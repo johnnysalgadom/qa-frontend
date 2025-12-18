@@ -4,20 +4,28 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { CONFIG } from "../config";
 import { motion } from "framer-motion";
+import logoMetis from "../../assets/images/metis_logo_250.png";
 import { Lock, Mail, Loader2, Eye, EyeOff } from "lucide-react";
 
 export default function Login() {
-  const { login, setToken, setUser } = useAuth();
+  const { login, setToken, setUser, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
   const [showPass, setShowPass] = useState(false);
-
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  // --------------------------------------------------
+  // Redirect if already logged in
+  // --------------------------------------------------
+  useEffect(() => {
+    if (user) {
+      navigate("/dashboard", { replace: true });
+    }
+  }, [user, navigate]);
 
   // --------------------------------------------------
   // Handle OAuth login with token in URL
@@ -81,8 +89,15 @@ export default function Login() {
         className="bg-white shadow-xl p-10 rounded-2xl w-full max-w-md border border-gray-200"
       >
 
-        {/* Logo + Title */}
-        <div className="text-center mb-6">
+        {/* LOGO (clickable -> Home) */}
+        <div className="text-center mb-8">
+          <Link to="/">
+            <img
+              src={logoMetis}
+              alt="Metis Home"
+              className="mx-auto h-14 mb-5 cursor-pointer hover:opacity-90 transition"
+            />
+          </Link>
 
           <h2 className="text-3xl font-bold text-blue-800">
             Welcome Back
@@ -112,13 +127,11 @@ export default function Login() {
             </div>
           </div>
 
-          {/* PASSWORD WITH EYE */}
+          {/* PASSWORD */}
           <div>
             <label className="text-sm font-semibold text-gray-700">Password</label>
-
             <div className="flex items-center mt-1 border rounded-lg p-3 bg-gray-50">
               <Lock size={18} className="text-gray-400 mr-2" />
-
               <input
                 type={showPass ? "text" : "password"}
                 className="flex-1 bg-transparent outline-none text-sm"
@@ -127,7 +140,6 @@ export default function Login() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
-
               <button
                 type="button"
                 onClick={() => setShowPass(!showPass)}
@@ -138,7 +150,7 @@ export default function Login() {
             </div>
           </div>
 
-          {/* Error message */}
+          {/* Error */}
           {error && (
             <div className="text-red-600 text-sm bg-red-50 border border-red-200 p-2 rounded">
               {error}
@@ -165,9 +177,9 @@ export default function Login() {
           </Link>
         </div>
 
-        {/* Google Sign-in */}
         <hr className="my-6" />
 
+        {/* Google */}
         <button
           onClick={handleGoogle}
           className="w-full bg-white border flex items-center justify-center gap-2 
@@ -181,7 +193,7 @@ export default function Login() {
           Sign in with Google
         </button>
 
-        {/* Register Link */}
+        {/* Register */}
         <div className="mt-6 text-center">
           <span className="text-gray-600 text-sm">Don't have an account?</span>
           <Link

@@ -4,6 +4,7 @@ import API from "../services/api";
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
+
   const [user, setUser] = useState(() => {
     const raw = localStorage.getItem("user");
     return raw ? JSON.parse(raw) : null;
@@ -16,11 +17,14 @@ export const AuthProvider = ({ children }) => {
   );
 
   // ============================================================
-  // Persist token
+  // SET / UNSET AUTH HEADER (CRITICAL)
   // ============================================================
   useEffect(() => {
-    if (token) localStorage.setItem("access_token", token);
-    else {
+    if (token) {
+      API.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+      localStorage.setItem("access_token", token);
+    } else {
+      delete API.defaults.headers.common["Authorization"];
       localStorage.removeItem("access_token");
       localStorage.removeItem("token");
     }
@@ -39,49 +43,49 @@ export const AuthProvider = ({ children }) => {
   // ============================================================
   const login = async (email, password) => {
     const res = await API.post("/auth/login", { email, password });
+
     const access_token = res.data.access_token || res.data.token;
     if (!access_token) throw new Error("No se recibió token");
 
     setToken(access_token);
-
-    const backendUser = res.data.user || { email };
-    setUser(backendUser);
+    setUser(res.data.user || { email });
 
     return res.data;
   };
 
   // ============================================================
-  // REFRESH USER — IMPORTANT FOR UPGRADE/DOWNGRADE
+  // REFRESH USER
   // ============================================================
   const refreshUser = async () => {
     if (!token) return;
 
     try {
-      const res = await API.get("/users/user-profile/profile", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
+      const res = await API.get("/users/user-profile/profile");
       setUser(res.data);
-      localStorage.setItem("user", JSON.stringify(res.data));
     } catch (err) {
       console.error("Error refreshing user:", err);
     }
   };
 
   // ============================================================
-  // LOGOUT
+  // LOGOUT (REAL LOGOUT)
   // ============================================================
   const logout = () => {
-    localStorage.removeItem("token");
+    // 1. Limpia storage
     localStorage.removeItem("access_token");
+    localStorage.removeItem("token");
     localStorage.removeItem("user");
 
+    // 2. Limpia Axios
+    delete API.defaults.headers.common["Authorization"];
+
+    // 3. Limpia estado React
     setUser(null);
     setToken(null);
   };
 
   // ============================================================
-  // PROVIDER VALUE
+  // PROVIDER
   // ============================================================
   return (
     <AuthContext.Provider
@@ -92,7 +96,7 @@ export const AuthProvider = ({ children }) => {
         setToken,
         login,
         logout,
-        refreshUser,   // <-- Required by Profile.jsx, Upgrade.jsx, etc.
+        refreshUser,
       }}
     >
       {children}

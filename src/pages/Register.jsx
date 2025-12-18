@@ -3,66 +3,66 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import API from "../services/api";
 import { Eye, EyeOff, CheckCircle, AlertCircle } from "lucide-react";
 import { motion } from "framer-motion";
+import logoMetis from "../../assets/images/metis_logo_250.png";
 
 export default function Register() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // ---- Query params (plan) ----
+  // --------------------------------------------------
+  // Query params → default plan = "basic"
+  // --------------------------------------------------
   const params = new URLSearchParams(location.search);
-  const selectedPlan = params.get("plan") || null;
+  const selectedPlan = params.get("plan") || "basic";
 
   const [planData, setPlanData] = useState(null);
 
-  // ---- Form fields ----
+  // --------------------------------------------------
+  // Form fields
+  // --------------------------------------------------
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
 
-  // ---- Toggles ----
+  // --------------------------------------------------
+  // Toggles
+  // --------------------------------------------------
   const [showPass, setShowPass] = useState(false);
   const [showPass2, setShowPass2] = useState(false);
 
-  // ---- Messages ----
+  // --------------------------------------------------
+  // Messages
+  // --------------------------------------------------
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // -------------------------
+  // --------------------------------------------------
   // Load plan from API
-  // -------------------------
+  // --------------------------------------------------
   useEffect(() => {
     async function loadPlan() {
-      if (!selectedPlan) return;
-
       try {
-        const res = await API.get("/plans");
+        const res = await API.get("/plans/");
         const plan = res.data.find((p) => p.plan === selectedPlan);
-
-        if (!plan) {
-          setError("Invalid plan selected.");
-          return;
-        }
-
         setPlanData(plan);
       } catch (err) {
         setError("Unable to load plan information.");
         console.error(err);
       }
     }
-
     loadPlan();
   }, [selectedPlan]);
 
-  // -------------------------
+  // --------------------------------------------------
   // Email validation
-  // -------------------------
+  // --------------------------------------------------
   const validateEmail = (email) =>
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-  // -------------------------
+  // --------------------------------------------------
   // Submit handler
-  // -------------------------
+  // --------------------------------------------------
   const handleRegister = async (e) => {
     e.preventDefault();
     setError("");
@@ -74,8 +74,6 @@ export default function Register() {
       return setError("Password must be at least 8 characters.");
     if (password !== confirm)
       return setError("Passwords do not match.");
-    if (!selectedPlan)
-      return setError("No plan selected.");
 
     try {
       const payload = {
@@ -86,17 +84,13 @@ export default function Register() {
       };
 
       await API.post("/auth/user-register", payload);
-
       setSuccess("Account created successfully!");
     } catch (err) {
       console.error(err);
-      // incluso si falla el correo, la cuenta ya puede estar creada
       setError("Account created, but welcome email could not be sent.");
     } finally {
-      // Siempre ir al login pasados 1.5 s
       setTimeout(() => navigate("/login"), 1500);
     }
-
   };
 
   return (
@@ -110,9 +104,21 @@ export default function Register() {
       >
 
         {/* ================================
-            LEFT – PLAN CARD
+            LEFT – PLAN CARD + LOGO
         ================================= */}
         <div>
+
+          {/* LOGO → HOME */}
+          <div className="mb-6">
+            <Link to="/">
+              <img
+                src={logoMetis}
+                alt="Metis Home"
+                className="h-16 cursor-pointer hover:opacity-90 transition"
+              />
+            </Link>
+          </div>
+
           <h2 className="text-2xl font-bold text-blue-700 mb-3">
             Selected Plan
           </h2>
@@ -129,7 +135,6 @@ export default function Register() {
                   : "FREE"}
               </p>
 
-              {/* Features */}
               <ul className="mt-4 space-y-2 text-sm">
                 {Array.isArray(planData.features) &&
                   planData.features.map((f, i) => (
@@ -140,23 +145,16 @@ export default function Register() {
                   ))}
               </ul>
 
-              {/* Corporate note */}
-              {planData.is_budget_plan ? (
+              {planData.is_budget_plan && (
                 <p className="mt-4 p-3 bg-yellow-100 border border-yellow-200 text-yellow-800 text-sm rounded-lg">
-                  This is a corporate plan. Registration must be handled by our sales team.
+                  This is a corporate plan. Registration must be handled by our
+                  sales team.
                 </p>
-              ) : null}
+              )}
             </div>
           ) : (
             <p className="text-gray-500">Loading plan...</p>
           )}
-
-          <Link
-            to="/"
-            className="inline-block mt-4 text-blue-700 hover:underline text-sm hidden"
-          >
-            Change plan
-          </Link>
         </div>
 
         {/* ================================
@@ -167,7 +165,6 @@ export default function Register() {
             Create your account
           </h2>
 
-          {/* Error */}
           {error && (
             <div className="flex gap-2 bg-red-100 border border-red-200 text-red-700 p-3 rounded-lg mb-3 text-sm">
               <AlertCircle size={18} />
@@ -175,7 +172,6 @@ export default function Register() {
             </div>
           )}
 
-          {/* Success */}
           {success && (
             <div className="flex gap-2 bg-green-100 border border-green-200 text-green-700 p-3 rounded-lg mb-3 text-sm">
               <CheckCircle size={18} />
@@ -184,8 +180,6 @@ export default function Register() {
           )}
 
           <form className="space-y-4" onSubmit={handleRegister}>
-
-            {/* NAME */}
             <div>
               <label className="text-sm font-medium">Full Name</label>
               <input
@@ -198,7 +192,6 @@ export default function Register() {
               />
             </div>
 
-            {/* EMAIL */}
             <div>
               <label className="text-sm font-medium">Email</label>
               <input
@@ -210,7 +203,6 @@ export default function Register() {
               />
             </div>
 
-            {/* PASSWORD */}
             <div>
               <label className="text-sm font-medium">Password</label>
               <div className="flex items-center border rounded-lg p-2 mt-1 bg-gray-50">
@@ -230,7 +222,6 @@ export default function Register() {
               </div>
             </div>
 
-            {/* CONFIRM PASSWORD */}
             <div>
               <label className="text-sm font-medium">Confirm Password</label>
               <div className="flex items-center border rounded-lg p-2 mt-1 bg-gray-50">
@@ -250,7 +241,6 @@ export default function Register() {
               </div>
             </div>
 
-            {/* SUBMIT */}
             {!planData?.is_budget_plan ? (
               <button
                 type="submit"
@@ -272,6 +262,7 @@ export default function Register() {
             </Link>
           </p>
         </div>
+
       </motion.div>
     </div>
   );
