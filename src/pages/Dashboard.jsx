@@ -16,10 +16,7 @@ import {
 } from "recharts";
 
 import { motion } from "framer-motion";
-import {
-  Sparkles,
-  TrendingUp,
-} from "lucide-react";
+import { Sparkles, TrendingUp } from "lucide-react";
 
 export default function Dashboard() {
   const { token } = useAuth();
@@ -35,10 +32,6 @@ export default function Dashboard() {
   const [codePerf, setCodePerf] = useState(null);
   const [codeLangs, setCodeLangs] = useState(null);
   const [codeToday, setCodeToday] = useState(null);
-
-  // NLP FINDING
-  const [nlpFinding, setNlpFinding] = useState(null);
-  const [nlpLoading, setNlpLoading] = useState(false);
 
   const COLORS = ["#2563eb", "#16a34a", "#f97316", "#7c3aed", "#dc2626"];
 
@@ -90,21 +83,6 @@ export default function Dashboard() {
     loadCodeMetrics();
     loadCodeToday();
   }, []);
-
-  // ============================================================
-  // NLP EXPLAIN FINDING
-  // ============================================================
-  async function explainFinding() {
-    try {
-      setNlpLoading(true);
-      const res = await API.post("/nlp/explain-last-finding", {}, { headers });
-      setNlpFinding(res.data);
-    } catch (err) {
-      console.error("NLP explain error:", err);
-    } finally {
-      setNlpLoading(false);
-    }
-  }
 
   return (
     <div className="space-y-10">
@@ -244,72 +222,35 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* NLP + NEWS */}
-      <div className="grid md:grid-cols-2 gap-6">
+      {/* NEWS – FULL WIDTH, 4 ITEMS, 2 COLUMNS */}
+      <div className="bg-white p-6 rounded-xl shadow-md">
+        <h3 className="font-bold text-blue-700 mb-4 flex gap-2">
+          <Sparkles /> Recommended for You
+        </h3>
 
-        {/* NLP EXPLAIN */}
-        <div className="bg-white p-6 rounded-xl shadow-md">
-          <h3 className="font-bold text-blue-700 mb-3 flex gap-2">
-            <Sparkles /> AI Explanation of Findings
-          </h3>
-
-          <button
-            onClick={explainFinding}
-            className="bg-blue-700 text-white px-4 py-2 rounded hover:bg-blue-800"
-          >
-            {nlpLoading ? "Analyzing..." : "Explain latest finding"}
-          </button>
-
-          {nlpFinding && (
-            <div className="mt-4 space-y-3 text-sm">
-              <div className="bg-gray-50 p-3 border rounded">
-                <b>Finding:</b> {nlpFinding.description}
-              </div>
-              <div className="bg-blue-50 p-3 border rounded">
-                <b>Explanation:</b>
-                <p className="mt-1 whitespace-pre-line">
-                  {nlpFinding.explanation}
+        <div className="grid md:grid-cols-2 gap-4">
+          {news?.length > 0 ? (
+            news.slice(0, 4).map((n, i) => (
+              <a
+                key={i}
+                href={n.url}
+                target="_blank"
+                rel="noreferrer"
+                className="block p-4 bg-gray-50 border rounded hover:bg-blue-50 transition"
+              >
+                <p className="font-semibold text-blue-700 text-sm mb-1">
+                  {n.title}
                 </p>
-              </div>
-              {nlpFinding.recommendation && (
-                <div className="bg-green-50 p-3 border rounded">
-                  <b>Recommendation:</b> {nlpFinding.recommendation}
-                </div>
-              )}
-            </div>
+                <p className="text-xs text-gray-500">
+                  {n.source} · {n.published_at}
+                </p>
+              </a>
+            ))
+          ) : (
+            <p className="text-sm text-gray-500">
+              No recommendations yet.
+            </p>
           )}
-        </div>
-
-        {/* NEWS */}
-        <div className="bg-white p-6 rounded-xl shadow-md">
-          <h3 className="font-bold text-blue-700 mb-3 flex gap-2">
-            <Sparkles /> Recommended for You
-          </h3>
-
-          <div className="space-y-3 max-h-[320px] overflow-y-auto">
-            {news?.length > 0 ? (
-              news.map((n, i) => (
-                <a
-                  key={i}
-                  href={n.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block p-3 bg-gray-50 border rounded hover:bg-blue-50"
-                >
-                  <p className="font-semibold text-blue-700 text-sm">
-                    {n.title}
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    {n.source} · {n.published_at}
-                  </p>
-                </a>
-              ))
-            ) : (
-              <p className="text-sm text-gray-500">
-                No recommendations yet.
-              </p>
-            )}
-          </div>
         </div>
       </div>
     </div>

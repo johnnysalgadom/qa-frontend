@@ -15,13 +15,14 @@ export default function ValidateCode() {
   const { token } = useAuth();
   const [file, setFile] = useState(null);
   const [result, setResult] = useState(null);
+  const [validatedRules, setValidatedRules] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [limitExceeded, setLimitExceeded] = useState(false);
   const [limitData, setLimitData] = useState(null);
 
-  // NLP states (igual que Validate.jsx)
+  // NLP states
   const [nlpLoadingId, setNlpLoadingId] = useState(null);
   const [nlpResultById, setNlpResultById] = useState({});
   const [nlpErrorById, setNlpErrorById] = useState({});
@@ -86,6 +87,7 @@ export default function ValidateCode() {
 
     setLoading(true);
     setResult(null);
+    setValidatedRules([]);
     setNlpResultById({});
     setNlpVisibleById({});
     setNlpErrorById({});
@@ -102,6 +104,7 @@ export default function ValidateCode() {
       });
 
       setResult(res.data.analysis);
+      setValidatedRules(res.data.validated_rules || []);
       await checkCodeLimit();
     } catch (err) {
       console.error(err);
@@ -159,26 +162,23 @@ export default function ValidateCode() {
       ? result?.findings || []
       : result.findings.filter((f) => f.category === selectedCategory);
 
+  const hasFailedRules = validatedRules.some((r) => r.status === "failed");
+
   return (
     <div className="min-h-[85vh]">
       <h2 className="text-3xl font-bold text-blue-800 mb-2 flex items-center gap-2">
         <FileCode size={26} /> Code Quality & Security Validator
       </h2>
 
-      <p className="text-gray-600 mb-3">
+      <p className="text-gray-600 mb-6">
         Upload a file to analyze performance, security (OWASP), and code quality.
-      </p>
-
-      <p className="text-sm text-blue-700 font-semibold mb-6">
-        Allowed file types:{" "}
-        <span className="text-blue-900">.py, .php, .java, .cs</span>
       </p>
 
       {limitExceeded && (
         <div className="bg-red-100 border border-red-400 text-red-700 p-3 rounded mb-6 font-semibold">
           <AlertTriangle className="inline mr-2" size={18} />
           You have reached your daily Code Validation limit (
-          {limitData?.code_used}/{limitData?.code_limit}).
+          {limitData?.code_used}/{limitData?.code_limit})
         </div>
       )}
 
@@ -210,6 +210,7 @@ export default function ValidateCode() {
       {/* RESULTS */}
       {result && (
         <div className="bg-white p-6 rounded-xl shadow border">
+
           {/* SCORE */}
           <div className="mb-6">
             <h3 className="text-xl font-bold text-gray-700 mb-2">Score</h3>
@@ -231,6 +232,43 @@ export default function ValidateCode() {
               {result.score} / 100 — {result.summary}
             </p>
           </div>
+
+          {/* VALIDATION LOG */}
+          {!hasFailedRules && (
+            <div className="mb-6 bg-green-50 border border-green-300 p-4 rounded-lg">
+              <h3 className="text-green-700 font-bold">
+                ✅ All validations passed
+              </h3>
+              <p className="text-sm text-green-800">
+                Your code passed all quality, security and performance rules.
+              </p>
+            </div>
+          )}
+
+          {hasFailedRules && (
+            <div className="mb-6 bg-gray-50 border rounded-lg p-4">
+              <h3 className="text-sm font-bold text-gray-700 mb-2">
+                Validation Log
+              </h3>
+
+              <ul className="space-y-2 text-sm">
+                {validatedRules
+                  .filter((r) => r.status === "failed")
+                  .map((r, idx) => (
+                    <li key={idx} className="flex items-center gap-2 text-red-700">
+                      ❌
+                      <span className="font-mono text-xs">{r.rule_id}</span>
+                      <span className="text-gray-800">{r.name}</span>
+                      {r.category && (
+                        <span className="text-xs text-gray-500">
+                          ({r.category})
+                        </span>
+                      )}
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          )}
 
           {/* FILTER */}
           <div className="mb-4 flex items-center gap-3">
@@ -300,22 +338,19 @@ function FindingItem({
 
   return (
     <div className="border rounded-lg p-4 bg-gray-50">
-      {/* HEADER */}
       <div className="flex items-center justify-between">
-        <div className="flex flex-col gap-1">
-          <div>
-            <span
-              className={`px-3 py-1 text-xs rounded-full font-semibold ${severityColors[finding.severity]}`}
-            >
-              {finding.severity.toUpperCase()}
-            </span>
+        <div>
+          <span
+            className={`px-3 py-1 text-xs rounded-full font-semibold ${severityColors[finding.severity]}`}
+          >
+            {finding.severity.toUpperCase()}
+          </span>
 
-            <span className="ml-3 font-semibold text-gray-800">
-              {finding.description}
-            </span>
-          </div>
+          <span className="ml-3 font-semibold text-gray-800">
+            {finding.description}
+          </span>
 
-          <div className="text-xs text-gray-600 ml-1">
+          <div className="text-xs text-gray-600 mt-1">
             📍 {locationLabel}
             {finding.line && <> · Line {finding.line}</>}
           </div>
@@ -336,7 +371,6 @@ function FindingItem({
         </div>
       </div>
 
-      {/* DETAILS */}
       {open && (
         <div className="mt-3 space-y-3 text-sm text-gray-700">
           {finding.owasp && (
@@ -346,24 +380,8 @@ function FindingItem({
             </div>
           )}
 
-          <p>
-            <b>Category:</b> {finding.category}
-          </p>
-
-          {finding.rule_id && (
-            <p>
-              <b>Rule ID:</b> {finding.rule_id}
-            </p>
-          )}
-
-          {location?.snippet && (
-            <pre className="bg-gray-900 text-gray-100 text-xs rounded p-2 font-mono overflow-x-auto">
-{location.snippet}
-            </pre>
-          )}
-
           {finding.recommendation && (
-            <div className="bg-white p-2 border rounded text-gray-800">
+            <div className="bg-white p-2 border rounded">
               <b>Recommendation:</b> {finding.recommendation}
             </div>
           )}
@@ -376,7 +394,7 @@ function FindingItem({
           )}
 
           {nlpResult && nlpVisible && (
-            <div className="bg-purple-50 border border-purple-200 p-3 rounded-md text-xs text-gray-700 whitespace-pre-line">
+            <div className="bg-purple-50 border border-purple-200 p-3 rounded-md text-xs whitespace-pre-line">
               <strong className="block mb-1 text-purple-700">
                 AI Explanation
               </strong>
