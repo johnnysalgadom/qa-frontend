@@ -301,6 +301,58 @@ function Validate() {
               />
             </div>
 
+          {/* ===================== PASSED RULES ===================== */}
+          {result.validated_rules && result.validated_rules.length > 0 && (
+            <div className="mb-10">
+              <h4 className="font-semibold text-gray-700 mb-2 flex items-center gap-2">
+                <CheckCircle className="text-green-600" />
+                Passed Validation Rules
+              </h4>
+
+              <div className="bg-white border rounded-lg p-3 max-h-[300px] overflow-y-auto">
+                <ul className="space-y-2 text-sm">
+                  {result.validated_rules.map((r, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-3 border rounded-md p-2 bg-green-50"
+                    >
+                      <CheckCircle className="text-green-600 mt-0.5" size={18} />
+
+                      <div className="flex-1">
+                        <p className="text-green-800 font-semibold">
+                          {r.name}
+                        </p>
+
+                        <p className="text-xs text-gray-600">
+                          Rule: <span className="font-mono">{r.rule_code}</span>
+                          {r.language && (
+                            <>
+                              {" "}· Language:{" "}
+                              <span className="uppercase font-semibold">
+                                {r.language}
+                              </span>
+                            </>
+                          )}
+                        </p>
+
+                        {r.description && (
+                          <p className="text-xs text-gray-700 mt-1">
+                            {r.description}
+                          </p>
+                        )}
+                      </div>
+
+                      <span className="text-xs font-semibold uppercase px-2 py-1 rounded bg-green-200 text-green-800">
+                        {r.severity}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+
+
             {/* FINDINGS */}
             {result.findings?.length > 0 && (
               <div className="mb-10">
