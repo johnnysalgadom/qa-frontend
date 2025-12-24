@@ -9,14 +9,17 @@ import {
   AlertTriangle,
   HelpCircle,
   Loader2,
+  CheckCircle,
+  XCircle,
 } from "lucide-react";
 
 export default function ValidateCode() {
   const { token } = useAuth();
   const [file, setFile] = useState(null);
   const [result, setResult] = useState(null);
-  const [validatedRules, setValidatedRules] = useState([]);
+  const [validatedRules, setValidatedRules] = useState([]); // 🔧 CHANGE
   const [loading, setLoading] = useState(false);
+  const [data, setData] = useState(null);
 
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [limitExceeded, setLimitExceeded] = useState(false);
@@ -48,7 +51,6 @@ export default function ValidateCode() {
       const res = await API.get("/validator/check-code-limit", {
         headers: { Authorization: `Bearer ${token}` },
       });
-
       setLimitExceeded(res.data.limit_exceeded);
       setLimitData(res.data);
     } catch (err) {
@@ -61,33 +63,16 @@ export default function ValidateCode() {
   }, []);
 
   // ============================================================
-  // FILE EXTENSION VALIDATION
-  // ============================================================
-  function validateExtension(file) {
-    if (!file) return false;
-    const name = file.name.toLowerCase();
-    return allowedExtensions.some((ext) => name.endsWith(ext));
-  }
-
-  // ============================================================
   // UPLOAD & ANALYZE
   // ============================================================
   const handleUpload = async () => {
     if (!file) return alert("Please select a file.");
-
-    if (!validateExtension(file)) {
-      return alert(
-        "Invalid file type.\n\nAllowed extensions:\n- .py\n- .php\n- .java\n- .cs"
-      );
-    }
-
-    if (limitExceeded) {
-      return alert("Your daily code validation limit has been reached.");
-    }
+    if (limitExceeded) return alert("Daily limit reached.");
 
     setLoading(true);
     setResult(null);
-    setValidatedRules([]);
+    setData(null);
+    setValidatedRules([]); // 🔧 CHANGE
     setNlpResultById({});
     setNlpVisibleById({});
     setNlpErrorById({});
@@ -103,8 +88,9 @@ export default function ValidateCode() {
         },
       });
 
+      setData(res.data);
       setResult(res.data.analysis);
-      setValidatedRules(res.data.validated_rules || []);
+      setValidatedRules(res.data.validated_rules || []); // 🔧 CHANGE
       await checkCodeLimit();
     } catch (err) {
       console.error(err);
@@ -116,33 +102,29 @@ export default function ValidateCode() {
   };
 
   // ============================================================
-  // NLP EXPLANATION (toggle + cache)
+  // NLP
   // ============================================================
   const handleExplainFinding = async (findingId) => {
     if (nlpResultById[findingId]) {
-      setNlpVisibleById((prev) => ({
-        ...prev,
-        [findingId]: !prev[findingId],
-      }));
+      setNlpVisibleById((p) => ({ ...p, [findingId]: !p[findingId] }));
       return;
     }
 
     setNlpLoadingId(findingId);
-    setNlpVisibleById((prev) => ({ ...prev, [findingId]: true }));
+    setNlpVisibleById((p) => ({ ...p, [findingId]: true }));
 
     try {
       const res = await API.post("/nlp/explain-finding", {
         finding_id: findingId,
       });
 
-      setNlpResultById((prev) => ({
-        ...prev,
+      setNlpResultById((p) => ({
+        ...p,
         [findingId]: res.data.explanation,
       }));
-    } catch (err) {
-      console.error(err);
-      setNlpErrorById((prev) => ({
-        ...prev,
+    } catch {
+      setNlpErrorById((p) => ({
+        ...p,
         [findingId]: "Unable to generate AI explanation.",
       }));
     } finally {
@@ -150,57 +132,37 @@ export default function ValidateCode() {
     }
   };
 
-  const getNlpIconClass = (findingId) => {
-    if (nlpLoadingId === findingId) return "text-blue-400";
-    if (!nlpResultById[findingId]) return "text-blue-600 hover:text-blue-800";
-    if (nlpVisibleById[findingId]) return "text-green-600 hover:text-green-800";
-    return "text-gray-400 hover:text-gray-600";
-  };
-
   const filteredFindings =
     !result?.findings || selectedCategory === "all"
       ? result?.findings || []
       : result.findings.filter((f) => f.category === selectedCategory);
 
-  const hasFailedRules = validatedRules.some((r) => r.status === "failed");
+  const failedRules = validatedRules.filter((r) => r.status === "failed");
+  const passedRules = validatedRules.filter((r) => r.status === "passed");
 
+  // ============================================================
+  // RENDER
+  // ============================================================
   return (
     <div className="min-h-[85vh]">
-      <h2 className="text-3xl font-bold text-blue-800 mb-2 flex items-center gap-2">
+      <h2 className="text-3xl font-bold text-blue-800 mb-4 flex items-center gap-2">
         <FileCode size={26} /> Code Quality & Security Validator
       </h2>
 
-      <p className="text-gray-600 mb-6">
-        Upload a file to analyze performance, security (OWASP), and code quality.
-      </p>
-
-      {limitExceeded && (
-        <div className="bg-red-100 border border-red-400 text-red-700 p-3 rounded mb-6 font-semibold">
-          <AlertTriangle className="inline mr-2" size={18} />
-          You have reached your daily Code Validation limit (
-          {limitData?.code_used}/{limitData?.code_limit})
-        </div>
-      )}
-
       {/* UPLOAD */}
       <div className="bg-white p-6 rounded-xl shadow border mb-8">
-        <div className="flex flex-col md:flex-row gap-4 items-center">
+        <div className="flex gap-4 items-center">
           <input
             type="file"
             ref={fileRef}
             accept=".py,.php,.java,.cs"
             onChange={(e) => setFile(e.target.files[0])}
-            className="border p-2 rounded-lg w-full md:w-auto"
+            className="border p-2 rounded-lg"
           />
-
           <button
             disabled={!file || loading || limitExceeded}
             onClick={handleUpload}
-            className={`px-6 py-2 rounded-lg text-white ${
-              limitExceeded
-                ? "bg-gray-400 cursor-not-allowed"
-                : "bg-blue-700 hover:bg-blue-800"
-            }`}
+            className="px-6 py-2 rounded-lg text-white bg-blue-700 hover:bg-blue-800"
           >
             {loading ? "Analyzing..." : "Analyze Code"}
           </button>
@@ -211,88 +173,56 @@ export default function ValidateCode() {
       {result && (
         <div className="bg-white p-6 rounded-xl shadow border">
 
-          {/* SCORE */}
-          <div className="mb-6">
-            <h3 className="text-xl font-bold text-gray-700 mb-2">Score</h3>
-            <div className="w-full bg-gray-200 rounded-lg h-6 overflow-hidden">
-              <div
-                className={`h-full ${
-                  result.score > 80
-                    ? "bg-green-500"
-                    : result.score > 60
-                    ? "bg-yellow-500"
-                    : result.score > 40
-                    ? "bg-orange-500"
-                    : "bg-red-600"
-                }`}
-                style={{ width: `${result.score}%` }}
-              />
-            </div>
-            <p className="mt-2 text-gray-700 font-semibold">
-              {result.score} / 100 — {result.summary}
-            </p>
+          {/* FILE INFO */}
+          <div className="mb-4 bg-blue-50 border border-blue-200 p-3 rounded-lg text-sm">
+            <span className="font-semibold text-blue-800">
+              Analyzed file:
+            </span>{" "}
+            <span className="font-mono text-blue-900">
+              {data.file_name}
+            </span>
           </div>
 
-          {/* VALIDATION LOG */}
-          {!hasFailedRules && (
-            <div className="mb-6 bg-green-50 border border-green-300 p-4 rounded-lg">
-              <h3 className="text-green-700 font-bold">
-                ✅ All validations passed
-              </h3>
-              <p className="text-sm text-green-800">
-                Your code passed all quality, security and performance rules.
-              </p>
-            </div>
-          )}
+          {/* SCORE */}
+          <h3 className="font-bold mb-2">Score: {result.score} / 100</h3>
+          <p className="text-sm text-gray-600 mb-4">{result.summary}</p>
 
-          {hasFailedRules && (
-            <div className="mb-6 bg-gray-50 border rounded-lg p-4">
-              <h3 className="text-sm font-bold text-gray-700 mb-2">
-                Validation Log
+          {/* ✅ PASSED RULES */}
+          {passedRules.length > 0 && (
+            <div className="mb-6 bg-green-50 border border-green-300 p-4 rounded">
+              <h3 className="font-bold text-green-700 flex items-center gap-2">
+                <CheckCircle size={18} /> Passed Rules
               </h3>
-
-              <ul className="space-y-2 text-sm">
-                {validatedRules
-                  .filter((r) => r.status === "failed")
-                  .map((r, idx) => (
-                    <li key={idx} className="flex items-center gap-2 text-red-700">
-                      ❌
-                      <span className="font-mono text-xs">{r.rule_id}</span>
-                      <span className="text-gray-800">{r.name}</span>
-                      {r.category && (
-                        <span className="text-xs text-gray-500">
-                          ({r.category})
-                        </span>
-                      )}
-                    </li>
-                  ))}
+              <ul className="mt-2 space-y-1 text-sm">
+                {passedRules.map((r, i) => (
+                  <li key={i} className="flex gap-2 text-green-800">
+                    <span className="font-mono text-xs">{r.rule_code}</span>
+                    {r.name}
+                  </li>
+                ))}
               </ul>
             </div>
           )}
 
-          {/* FILTER */}
-          <div className="mb-4 flex items-center gap-3">
-            <Filter size={20} className="text-blue-700" />
-            <select
-              className="border px-3 py-2 rounded-lg"
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-            >
-              <option value="all">Show all</option>
-              <option value="security">Security (OWASP)</option>
-              <option value="performance">Performance</option>
-              <option value="clean_code">Clean Code</option>
-            </select>
-          </div>
+          {/* ❌ FAILED RULES */}
+          {failedRules.length > 0 && (
+            <div className="mb-6 bg-red-50 border border-red-300 p-4 rounded">
+              <h3 className="font-bold text-red-700 flex items-center gap-2">
+                <XCircle size={18} /> Failed Rules
+              </h3>
+              <ul className="mt-2 space-y-1 text-sm">
+                {failedRules.map((r, i) => (
+                  <li key={i} className="flex gap-2 text-red-800">
+                    <span className="font-mono text-xs">{r.rule_code}</span>
+                    {r.name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {/* FINDINGS */}
           <div className="space-y-4">
-            {filteredFindings.length === 0 && (
-              <p className="text-gray-500">
-                No issues for the selected category.
-              </p>
-            )}
-
             {filteredFindings.map((f) => (
               <FindingItem
                 key={f.id}
@@ -303,7 +233,6 @@ export default function ValidateCode() {
                 nlpVisible={nlpVisibleById[f.id]}
                 nlpLoading={nlpLoadingId === f.id}
                 nlpError={nlpErrorById[f.id]}
-                iconClass={getNlpIconClass(f.id)}
               />
             ))}
           </div>
@@ -324,91 +253,102 @@ function FindingItem({
   nlpVisible,
   nlpLoading,
   nlpError,
-  iconClass,
 }) {
   const [open, setOpen] = useState(true);
 
-  const location = finding.location || {};
-  const locationLabel =
-    location.type === "function"
-      ? `Function: ${location.name}`
-      : location.type === "class"
-      ? `Class: ${location.name}`
-      : "Global scope";
-
   return (
     <div className="border rounded-lg p-4 bg-gray-50">
-      <div className="flex items-center justify-between">
+      <div className="flex justify-between">
         <div>
           <span
-            className={`px-3 py-1 text-xs rounded-full font-semibold ${severityColors[finding.severity]}`}
+            className={`px-3 py-1 text-xs rounded-full ${severityColors[finding.severity]}`}
           >
             {finding.severity.toUpperCase()}
           </span>
-
-          <span className="ml-3 font-semibold text-gray-800">
-            {finding.description}
-          </span>
-
-          <div className="text-xs text-gray-600 mt-1">
-            📍 {locationLabel}
-            {finding.line && <> · Line {finding.line}</>}
-          </div>
+          <span className="ml-3 font-semibold">{finding.description}</span>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span
-            title="Explain this finding using AI (why it happens and how to fix it)"
-            className="cursor-pointer"
+        <div className="flex gap-3">
+          <HelpCircle
+            size={18}
+            className="cursor-pointer text-blue-600"
             onClick={() => onExplain(finding.id)}
-          >
-            <HelpCircle size={18} className={iconClass} />
-          </span>
-
-          <button onClick={() => setOpen(!open)} className="text-blue-700">
+          />
+          <button onClick={() => setOpen(!open)}>
             {open ? <ChevronUp /> : <ChevronDown />}
           </button>
         </div>
       </div>
 
-      {open && (
-        <div className="mt-3 space-y-3 text-sm text-gray-700">
-          {finding.owasp && (
-            <div className="flex items-center gap-2 text-red-700 font-semibold">
-              <AlertTriangle size={16} />
-              <span>OWASP: {finding.owasp}</span>
-            </div>
-          )}
+    {open && (
+      <div className="mt-3 space-y-3 text-sm text-gray-700">
 
-          {finding.recommendation && (
-            <div className="bg-white p-2 border rounded">
-              <b>Recommendation:</b> {finding.recommendation}
-            </div>
-          )}
+        {/* OWASP */}
+        {finding.owasp && (
+          <div className="flex items-center gap-2 text-red-700 font-semibold">
+            <AlertTriangle size={16} />
+            <span>OWASP: {finding.owasp}</span>
+          </div>
+        )}
 
-          {nlpLoading && (
-            <div className="flex items-center gap-2 text-xs text-gray-600">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Generating AI explanation...
-            </div>
-          )}
+        {/* LOCATION */}
+        {finding.location && (
+          <div className="bg-gray-100 border rounded p-2 text-xs">
+            <p>
+              <b>Location:</b>{" "}
+              {finding.location.type}{" "}
+              {finding.location.name && `→ ${finding.location.name}`}
+            </p>
 
-          {nlpResult && nlpVisible && (
-            <div className="bg-purple-50 border border-purple-200 p-3 rounded-md text-xs whitespace-pre-line">
-              <strong className="block mb-1 text-purple-700">
-                AI Explanation
-              </strong>
-              {nlpResult}
-            </div>
-          )}
+            {finding.line && (
+              <p>
+                <b>Line:</b> {finding.line}
+              </p>
+            )}
+          </div>
+        )}
 
-          {nlpError && (
-            <div className="text-xs text-red-600 bg-red-50 border border-red-200 p-2 rounded">
-              {nlpError}
-            </div>
-          )}
-        </div>
-      )}
+        {/* CODE SNIPPET */}
+        {finding.location?.snippet && (
+          <pre className="bg-gray-900 text-gray-100 text-xs rounded p-3 font-mono overflow-x-auto">
+    {finding.location.snippet}
+          </pre>
+        )}
+
+        {/* RECOMMENDATION */}
+        {finding.recommendation && (
+          <div className="bg-white p-2 border rounded">
+            <b>Recommendation:</b> {finding.recommendation}
+          </div>
+        )}
+
+        {/* NLP LOADING */}
+        {nlpLoading && (
+          <div className="flex items-center gap-2 text-xs text-gray-600">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Generating AI explanation...
+          </div>
+        )}
+
+        {/* NLP RESULT */}
+        {nlpResult && nlpVisible && (
+          <div className="bg-purple-50 border border-purple-200 p-3 rounded-md text-xs whitespace-pre-line">
+            <strong className="block mb-1 text-purple-700">
+              AI Explanation
+            </strong>
+            {nlpResult}
+          </div>
+        )}
+
+        {/* NLP ERROR */}
+        {nlpError && (
+          <div className="text-xs text-red-600 bg-red-50 border border-red-200 p-2 rounded">
+            {nlpError}
+          </div>
+        )}
+      </div>
+    )}
+
     </div>
   );
 }

@@ -14,12 +14,14 @@ export default function RulesPage() {
   const [errorMsg, setErrorMsg] = useState("");
 
   const [form, setForm] = useState({
+    validation_type: "sql",
     language: "",
-    rule_type: "",
+    rule_code: "",
+    name: "",
     description: "",
+    severity: "",
     pattern: "",
     method: "",
-    severity: "",
     recommendation: "",
   });
 
@@ -51,12 +53,14 @@ export default function RulesPage() {
     setEditing(null);
     setErrorMsg("");
     setForm({
+      validation_type: "sql",
       language: "",
-      rule_type: "",
+      rule_code: "",
+      name: "",
       description: "",
+      severity: "",
       pattern: "",
       method: "",
-      severity: "",
       recommendation: "",
     });
     setOpen(true);
@@ -68,17 +72,17 @@ export default function RulesPage() {
   function onEdit(r) {
     setEditing(r);
     setErrorMsg("");
-
     setForm({
-      language: r.language,
-      rule_type: r.rule_type,
+      validation_type: r.validation_type,
+      language: r.language || "",
+      rule_code: r.rule_code,
+      name: r.name,
       description: r.description,
+      severity: r.severity,
       pattern: r.pattern || "",
       method: r.method || "",
-      severity: r.severity || "",
       recommendation: r.recommendation || "",
     });
-
     setOpen(true);
   }
 
@@ -86,7 +90,7 @@ export default function RulesPage() {
   // Delete Rule
   // -------------------------
   async function onDelete(r) {
-    if (!confirm(`Delete rule "${r.description}"?`)) return;
+    if (!confirm(`Delete rule "${r.rule_code}"?`)) return;
 
     try {
       await API.delete(`/rules/${r.id}`, {
@@ -102,7 +106,7 @@ export default function RulesPage() {
   // Recovery
   // -------------------------
   async function onRecovery(r) {
-    if (!confirm(`Recover rule "${r.description}"?`)) return;
+    if (!confirm(`Recover rule "${r.rule_code}"?`)) return;
 
     try {
       await API.post(
@@ -123,18 +127,11 @@ export default function RulesPage() {
     e.preventDefault();
     setErrorMsg("");
 
-    if (!form.language.trim()) {
-      setErrorMsg("Language is required.");
-      return;
-    }
-    if (!form.rule_type.trim()) {
-      setErrorMsg("Rule type is required.");
-      return;
-    }
-    if (!form.description.trim()) {
-      setErrorMsg("Description is required.");
-      return;
-    }
+    if (!form.validation_type) return setErrorMsg("Validation type is required.");
+    if (!form.rule_code.trim()) return setErrorMsg("Rule code is required.");
+    if (!form.name.trim()) return setErrorMsg("Name is required.");
+    if (!form.description.trim()) return setErrorMsg("Description is required.");
+    if (!form.severity) return setErrorMsg("Severity is required.");
 
     const headers = { Authorization: `Bearer ${token}` };
 
@@ -156,14 +153,15 @@ export default function RulesPage() {
   // Columns
   // -------------------------
   const columns = [
+    { key: "rule_code", header: "Code" },
+    { key: "validation_type", header: "Type" },
     { key: "language", header: "Language" },
-    { key: "rule_type", header: "Type" },
     { key: "severity", header: "Severity" },
     {
-      key: "description",
-      header: "Description",
+      key: "name",
+      header: "Name",
       render: (row) => (
-        <span className="text-sm">{row.description.substring(0, 60)}...</span>
+        <span className="text-sm font-medium">{row.name}</span>
       ),
     },
     {
@@ -171,7 +169,7 @@ export default function RulesPage() {
       header: "Status",
       render: (row) =>
         row.status === 1 ? (
-          <span className="text-blue-700 font-semibold">● Active</span>
+          <span className="text-green-700 font-semibold">● Active</span>
         ) : (
           <span className="text-gray-500 font-semibold">○ Inactive</span>
         ),
@@ -213,76 +211,123 @@ export default function RulesPage() {
         title={editing ? "Edit Rule" : "New Rule"}
         onClose={() => setOpen(false)}
       >
-        <form className="space-y-3" onSubmit={onSubmit}>
+        <form onSubmit={onSubmit} className="space-y-4">
           {errorMsg && (
             <div className="bg-red-100 text-red-600 p-2 rounded border border-red-300">
               {errorMsg}
             </div>
           )}
 
-          <div>
-            <label className="block text-sm font-medium">Language</label>
-            <input
-              className="w-full border rounded p-2"
-              value={form.language}
-              onChange={(e) => setForm({ ...form, language: e.target.value })}
-              required
-            />
-          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* LEFT COLUMN */}
+            <div className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium">Validation Type</label>
+                <select
+                  className="w-full border rounded p-2"
+                  value={form.validation_type}
+                  onChange={(e) =>
+                    setForm({ ...form, validation_type: e.target.value })
+                  }
+                >
+                  <option value="sql">SQL</option>
+                  <option value="code">Code</option>
+                </select>
+              </div>
 
-          <div>
-            <label className="block text-sm font-medium">Rule Type</label>
-            <input
-              className="w-full border rounded p-2"
-              value={form.rule_type}
-              onChange={(e) => setForm({ ...form, rule_type: e.target.value })}
-              required
-            />
-          </div>
+              <div>
+                <label className="block text-sm font-medium">Language</label>
+                <input
+                  className="w-full border rounded p-2"
+                  value={form.language}
+                  onChange={(e) =>
+                    setForm({ ...form, language: e.target.value })
+                  }
+                  placeholder="mysql, postgres, python..."
+                />
+              </div>
 
-          <div>
-            <label className="block text-sm font-medium">Severity</label>
-            <select
-              className="w-full border rounded p-2"
-              value={form.severity}
-              onChange={(e) => setForm({ ...form, severity: e.target.value })}
-            >
-              <option value="">Select severity</option>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-              <option value="critical">Critical</option>
-            </select>
-          </div>
+              <div>
+                <label className="block text-sm font-medium">Rule Code</label>
+                <input
+                  className="w-full border rounded p-2 font-mono"
+                  value={form.rule_code}
+                  onChange={(e) =>
+                    setForm({ ...form, rule_code: e.target.value })
+                  }
+                  placeholder="SQL-001, PY-SEC-003"
+                  required
+                />
+              </div>
 
-          <div>
-            <label className="block text-sm font-medium">Description</label>
-            <textarea
-              className="w-full border rounded p-2"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              required
-            />
-          </div>
+              <div>
+                <label className="block text-sm font-medium">Severity</label>
+                <select
+                  className="w-full border rounded p-2"
+                  value={form.severity}
+                  onChange={(e) =>
+                    setForm({ ...form, severity: e.target.value })
+                  }
+                  required
+                >
+                  <option value="">Select severity</option>
+                  <option value="info">Info</option>
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="critical">Critical</option>
+                </select>
+              </div>
+            </div>
 
-          <div>
-            <label className="block text-sm font-medium">Pattern (Regex)</label>
-            <textarea
-              className="w-full border rounded p-2 font-mono"
-              value={form.pattern}
-              onChange={(e) => setForm({ ...form, pattern: e.target.value })}
-              placeholder="example: SELECT\s+\*"
-            />
-          </div>
+            {/* RIGHT COLUMN */}
+            <div className="space-y-3">
+              <div>
+                <label className="block text-sm font-medium">Name</label>
+                <input
+                  className="w-full border rounded p-2"
+                  value={form.name}
+                  onChange={(e) =>
+                    setForm({ ...form, name: e.target.value })
+                  }
+                  required
+                />
+              </div>
 
-          <div>
-            <label className="block text-sm font-medium">Method</label>
-            <input
-              className="w-full border rounded p-2"
-              value={form.method}
-              onChange={(e) => setForm({ ...form, method: e.target.value })}
-              placeholder="Optional Python validation method"
-            />
+              <div>
+                <label className="block text-sm font-medium">Description</label>
+                <textarea
+                  className="w-full border rounded p-2"
+                  value={form.description}
+                  onChange={(e) =>
+                    setForm({ ...form, description: e.target.value })
+                  }
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium">Pattern (Regex)</label>
+                <textarea
+                  className="w-full border rounded p-2 font-mono"
+                  value={form.pattern}
+                  onChange={(e) =>
+                    setForm({ ...form, pattern: e.target.value })
+                  }
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium">Method</label>
+                <input
+                  className="w-full border rounded p-2"
+                  value={form.method}
+                  onChange={(e) =>
+                    setForm({ ...form, method: e.target.value })
+                  }
+                />
+              </div>
+            </div>
           </div>
 
           <div>
@@ -296,7 +341,7 @@ export default function RulesPage() {
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-3">
+          <div className="flex justify-end gap-2 pt-4">
             <button
               type="button"
               onClick={() => setOpen(false)}
