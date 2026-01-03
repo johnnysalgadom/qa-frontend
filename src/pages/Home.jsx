@@ -20,20 +20,23 @@ export default function Home() {
       ===================================================== */}
       <section className="relative min-h-screen bg-gradient-to-br from-sky-100 via-blue-100 to-sky-200 flex flex-col">
 
-        {/* HEADER (MOBILE FRIENDLY) */}
+        {/* HEADER */}
         <div className="flex justify-between items-center px-4 py-4 md:px-8">
           <div className="flex items-center gap-3">
-            <img
-              src={logoSouthtech}
-              alt="SouthTech Software Solutions"
-              className="h-10 md:h-14"
-            />
+             <Link
+              to="https://southtechsoftware.com">
+              <img
+                src={logoSouthtech}
+                alt="SouthTech Software Solutions"
+                className="h-10 md:h-14"
+              />
+            </Link>
             <div className="leading-tight hidden sm:block">
               <p className="text-xs md:text-sm font-semibold text-blue-900">
                 SouthTech Software Solutions LLC
               </p>
               <p className="text-[11px] md:text-xs text-blue-700">
-                Product: Metis QA Engine
+                Product: Metis
               </p>
             </div>
           </div>
@@ -53,12 +56,15 @@ export default function Home() {
             {/* TEXT */}
             <div className="text-center md:text-left">
               <h1 className="text-3xl sm:text-4xl md:text-6xl font-extrabold text-blue-900 leading-tight">
-                AI-powered SQL & Code Validation
+                Automated SQL & Code Validation
               </h1>
 
               <p className="mt-4 md:mt-6 text-base sm:text-lg md:text-xl text-blue-800 leading-relaxed">
-                Detect OWASP vulnerabilities, performance bottlenecks, and
-                clean-code anti-patterns in seconds.
+                Validate SQL scripts and application code before they reach production.
+              </p>
+
+              <p className="mt-3 text-sm md:text-base text-blue-700">
+                Built for developers, architects, and QA teams who need consistent quality without manual reviews.
               </p>
 
               <div className="mt-6 md:mt-8 flex flex-col sm:flex-row gap-4 items-center md:items-start">
@@ -79,25 +85,25 @@ export default function Home() {
             <div className="flex justify-center">
               <div className="bg-white rounded-2xl shadow-xl border p-5 md:p-6 w-full max-w-sm">
                 <p className="text-xs text-gray-500 mb-2">
-                  Real-time Analysis
+                  Validation Results
                 </p>
 
                 <div className="flex items-center gap-4 mb-4">
                   <div className="text-4xl md:text-5xl font-bold text-green-600">
-                    87
+                    90
                   </div>
                   <div>
                     <p className="text-xs text-gray-500">Overall Score</p>
                     <p className="text-xs font-semibold text-green-700">
-                      Security & Performance
+                      SQL & Code Quality
                     </p>
                   </div>
                 </div>
 
                 <ul className="text-xs md:text-sm text-gray-700 space-y-1">
-                  <li>⚠ OWASP A03: Injection risk detected</li>
-                  <li>⚠ N+1 query pattern found</li>
-                  <li>✔ Secure deserialization verified</li>
+                  <li>⚠ SQL: Missing explicit column list</li>
+                  <li>⚠ Code: Potential null/undefined risk</li>
+                  <li>✔ Formatting and structure verified</li>
                 </ul>
               </div>
             </div>
@@ -113,29 +119,29 @@ export default function Home() {
         <div className="max-w-6xl mx-auto">
 
           <h2 className="text-2xl md:text-3xl font-bold text-center text-blue-900 mb-12">
-            Why Metis vs Manual Reviews?
+            Why Metis instead of manual reviews?
           </h2>
 
           <div className="grid md:grid-cols-3 gap-8 text-center">
             <CompareCard
               icon={<Clock size={36} />}
               title="Speed"
-              metis="Seconds per analysis"
+              metis="Seconds per validation"
               manual="Hours or days"
             />
 
             <CompareCard
               icon={<DollarSign size={36} />}
               title="Cost"
-              metis="Fixed & predictable"
-              manual="Expensive & variable"
+              metis="Predictable and scalable"
+              manual="High and variable"
             />
 
             <CompareCard
               icon={<Zap size={36} />}
               title="Consistency"
-              metis="Objective & repeatable"
-              manual="Human error"
+              metis="Repeatable standards"
+              manual="Depends on reviewer"
             />
           </div>
         </div>
@@ -148,32 +154,32 @@ export default function Home() {
         <div className="max-w-6xl mx-auto">
 
           <h2 className="text-2xl md:text-3xl font-bold text-center text-blue-900 mb-12">
-            Built for Modern Tech Professionals
+            Built for technical teams
           </h2>
 
           <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-8 text-center">
             <AudienceCard
-              icon={<ShieldCheck size={38} />}
-              title="Architects"
-              desc="Design secure, scalable systems."
+              icon={<Code2 size={38} />}
+              title="Developers"
+              desc="Validate SQL and code early to reduce rework."
             />
 
             <AudienceCard
-              icon={<Code2 size={38} />}
-              title="Developers"
-              desc="Catch issues before production."
+              icon={<ShieldCheck size={38} />}
+              title="Architects"
+              desc="Enforce standards and reduce delivery risk."
             />
 
             <AudienceCard
               icon={<Bug size={38} />}
-              title="QA Analysts"
-              desc="Automate quality & security checks."
+              title="QA Teams"
+              desc="Automate parts of QA for SQL and code."
             />
 
             <AudienceCard
               icon={<GraduationCap size={38} />}
               title="Students"
-              desc="Learn clean & secure coding."
+              desc="Learn quality practices with real validations."
             />
           </div>
         </div>
@@ -184,7 +190,7 @@ export default function Home() {
       ===================================================== */}
       <footer className="bg-blue-900 text-white text-center py-6 text-xs md:text-sm">
         <p>
-          © {new Date().getFullYear()} Metis QA Engine — Operated by{" "}
+          © {new Date().getFullYear()} Metis — Developed by{" "}
           <a
             href="https://southtechsoftware.com"
             target="_blank"
