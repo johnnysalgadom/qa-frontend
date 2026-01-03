@@ -99,9 +99,11 @@ export default function UsersPage() {
     if (!confirm(`Recover user ${r.email}?`)) return;
 
     try {
-      await API.post(`/users/user-recovery/${r.id}`, {}, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      await API.post(
+        `/users/user-recovery/${r.id}`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
       fetchData();
     } catch (err) {
       alert("Error recovering user");
@@ -124,7 +126,7 @@ export default function UsersPage() {
     setErrorMsg("");
 
     if (!validateEmail(form.email)) {
-      setErrorMsg("The email does not a valid format.");
+      setErrorMsg("The email does not have a valid format.");
       return;
     }
 
@@ -149,7 +151,7 @@ export default function UsersPage() {
       if (err.response?.data?.detail) {
         setErrorMsg(err.response.data.detail);
       } else {
-        setErrorMsg("Ha ocurrido un error inesperado.");
+        setErrorMsg("Unexpected error.");
       }
     }
   }
@@ -165,13 +167,22 @@ export default function UsersPage() {
     {
       key: "role",
       header: "Role",
-      render: (row) => row.role?.name || "(sin rol)",
+      render: (row) => row.role?.name || "(none)",
     },
 
     {
       key: "client",
       header: "Client",
-      render: (row) => row.client?.name || "(ninguno)",
+      render: (row) => row.client?.name || "(none)",
+    },
+
+    {
+      key: "created_at",
+      header: "Created At",
+      render: (row) =>
+        row.created_at
+          ? new Date(row.created_at).toLocaleString()
+          : "-",
     },
 
     {
